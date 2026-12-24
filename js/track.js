@@ -6,14 +6,36 @@ function hash(x,y){let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0;h=Math.
 function noise(x,y){const X=Math.floor(x),Y=Math.floor(y),u=smooth(x-X),v=smooth(y-Y);return lerp(lerp(hash(X,Y),hash(X+1,Y),u),lerp(hash(X,Y+1),hash(X+1,Y+1),u),v)*2-1}
 const fbm=(x,y)=>noise(x,y)*.55+noise(x*2.1+7,y*2.1)*.3+noise(x*4.3,y*4.3+3)*.15;
 
-const TRAIL={len:640,
-  // corner: from, to, how much it turns (radians, + is right)
-  bends:[[48,78,.55],[92,138,-1.12],[152,186,1.02],[232,268,-1.0],[284,318,1.05],[392,404,-.2],[440,478,-.95],[492,530,1.05],[556,590,-.45]],
-  // table-top jumps: start, run-up, height, flat, landing
-  jumps:[[204,6,1.0,5,8],[338,6.5,1.25,7,9],[540,6.5,1.35,8,10]],
-  drop:[416,1.55],rollers:[[606,632,.28,8.6]],
-  rootsAt:[[110,120],[166,178],[258,276],[322,331],[448,462],[512,520]],
-  garden:[366,398]};
+const MAPS={
+  forest:{name:'Fir Forest',data:['ground','sky','trees','props'],len:1040,
+    // corner: from, to, how much it turns (radians, + is right)
+    bends:[[48,78,.55],[92,138,-1.12],[152,186,1.02],[232,268,-1.0],[284,318,1.05],[392,404,-.2],[440,478,-.95],[492,530,1.05],[572,604,-.45],[636,664,.9],[672,706,-1.05],[748,778,.8],[800,842,-1.15],[860,896,1.0],[945,972,-.55],[985,1010,.4]],
+    // jumps: start, run-up, height, flat, landing. gaps: the flat part is a ravine instead
+    jumps:[[204,7,1.35,9,11],[338,7.5,1.7,11,13],[534,7.5,1.8,12,14],[712,7.5,1.9,12,14],[905,8,2.1,13,15]],gaps:[],
+    drop:[416,1.55],rollers:[[606,632,.28,8.6]],rootsAt:[[110,120],[166,178],[258,276],[322,331],[448,462],[512,520],[680,690],[780,790],[866,874]],garden:[374,398],bats:[70,300,484,660,850],
+    // sneaky things. s = where, e = metres right of the middle (- is left). Always one clean line past. The moving ones live in traps.js
+    traps:[{k:'rock',s:62.5,e:1.05,why:'That rock was there first'},{k:'log',s:146,e:-.85,from:1,why:'The log wins'},{k:'rock',s:257,e:-1.05,why:'Inside line was taken'},{k:'rock',s:304.5,e:.8,why:'Greedy'},{k:'branch',s:437,side:1},{k:'lip',s:505,side:1,n:'Tripped by a root'},
+      {k:'rock',s:598,e:-1.05,why:'It was hiding from you too'},{k:'log',s:668,e:.85,from:-1,why:'Beaten by firewood'},{k:'rock',s:763,e:1.05,why:'Same trick, new rock'},{k:'rut',s:876,to:887,e:.25,e2:1.4,n:'Stuck in a rut'},{k:'rock',s:1025,e:.85,why:'So close'}],
+    sun:[-.95,.98,-.62],sunPx:.614,sunCol:[1,.85,.63],sunI:9,haze:[.36,.45,.44],hazeSun:[1,.78,.5],fog:.0092,sky:[.02,.5,.8],shaft:1,ex:1.32,cliff:3,rough:.22,
+    tint:['1.142,1.008,.874','1.12,.86,.60','.70,.86,.42','.9'],dust:[.46,.36,.26]},
+  canyon:{name:'Red Canyon',data:['d_ground','d_sky','d_props'],desert:true,len:1100,
+    bends:[[60,98,-.7],[142,186,1.2],[215,255,-1.0],[330,372,.9],[395,440,-1.1],[530,572,1.0],[600,656,-.8],[740,785,.95],[805,864,-.95],[960,1000,.8]],
+    jumps:[[104,7.5,1.7,11,13],[262,8,2.2,13,16],[680,8,2.3,13,16],[1010,8.5,2.5,14,17]],gaps:[[450,8.5,2.0,6,18],[884,9,2.3,7,18]],
+    drop:[198,1.3],rollers:[[304,328,.4,8],[500,524,.45,8]],rootsAt:[],garden:[926,950],bats:[50,240,385,590,800,950],
+    traps:[{k:'rock',s:55,e:-.85,why:'Greedy'},{k:'rock',s:163,e:1.05,why:'Inside line was taken'},{k:'rut',s:222,to:234,e:-.4,e2:-1.5,n:'Stuck in a rut'},{k:'boulder',s:346,from:-1,why:'Boulder had right of way'},{k:'weed',s:383,from:1},{k:'rock',s:547,e:1.25,why:'That rock was there first'},
+      {k:'chase',s:598,to:656,why:'Flattened'},{k:'fall',s:763,from:-1},{k:'lip',s:818,side:-1,n:'Mind the step'},{k:'rock',s:977,e:1.05,why:'Same trick, new rock'},{k:'rock',s:1085,e:.9,why:'So close'}],
+    sun:[-.72,1.06,-.69],sunPx:.6074,sunCol:[1,.93,.82],sunI:9,haze:[.47,.41,.40],hazeSun:[1,.80,.58],fog:.0019,sky:[-.03,.2,1],shaft:.3,ex:1.0,cliff:7,rough:.05,
+    tint:['1.1','1.05','1.05','1.1'],dust:[.62,.36,.22]},
+  snow:{name:'Snow Peak',data:['s_ground','s_sky','trees','props'],snow:true,grip:.9,len:1160,
+    bends:[[50,88,.6],[112,158,-1.15],[176,214,1.05],[296,334,-.9],[346,380,.8],[470,512,-.9],[530,570,1.1],[640,684,-1.15],[700,738,1.0],[826,868,-1.05],[884,922,1.15],[1048,1088,-.8]],
+    jumps:[[223,8,1.9,11,17],[584,8.5,2.5,15,17],[932,8,2.2,13,16],[990,9,2.8,16,18]],gaps:[[410,8,1.9,5,19],[748,9,2.4,7,18]],
+    drop:[455,1.2],rollers:[[274,296,.35,8],[798,822,.4,8]],rootsAt:[],garden:[1096,1114],bats:[60,280,444,632,814,980],
+    traps:[{k:'rock',s:66,e:1,why:'Snow hides things'},{k:'log',s:162,e:-.85,from:1,why:'The log wins'},{k:'rock',s:205,e:1.05,why:'Inside line was taken'},{k:'branch',s:336,side:-1},{k:'rock',s:492,e:1.05,why:'That rock was there first'},{k:'lip',s:520,side:1,n:'Tripped by a root'},{k:'boulder',s:556,from:1,why:'Snowball had right of way'},
+      {k:'rut',s:660,to:672,e:.4,e2:1.5,n:'Stuck in a rut'},{k:'rock',s:716,e:-1,why:'Greedy'},{k:'chase',s:832,to:884,why:'Flattened by a snowball'},{k:'fall',s:906,from:1},{k:'rock',s:1060,e:.9,why:'Same trick, new rock'},{k:'rock',s:1138,e:-.9,why:'So close'}],
+    sun:[-.86,.50,-.66],sunPx:.5996,sunCol:[1,.86,.68],sunI:8,haze:[.50,.60,.76],hazeSun:[1,.80,.55],fog:.0055,sky:[-.02,.22,.95],shaft:.8,ex:.86,cliff:3,rough:.1,env:1.1,
+    tint:['1.35,1.38,1.45','1.75','1.55','1.25'],dust:[.85,.90,1.0]}};
+const MAPID=(()=>{let m=new URLSearchParams(location.search).get('m');try{m=m||localStorage.getItem('scree-map')}catch(e){}return MAPS[m]?m:'forest'})(),TRAIL=MAPS[MAPID];
+TRAIL.lips=[...TRAIL.jumps,...TRAIL.gaps].map(j=>j[0]+j[1]).sort((a,b)=>a-b);
 
 const T=(()=>{
   const D=TRAIL,S0=-34,S1=D.len+150,ds=.3,N=Math.ceil((S1-S0)/ds)+1;
@@ -28,19 +50,29 @@ const T=(()=>{
   const T={len:D.len,S0,S1,ds,N,cx:s=>at(cx,s),ang:s=>at(an,s),kap:s=>at(ka,s),base:s=>at(ba,s)};
   T.e=(x,s)=>(x-T.cx(s))*Math.cos(T.ang(s)); // signed distance from the middle of the trail
   const feature=s=>{let h=0;for(const[a,u,H,t,d]of D.jumps){if(s>a&&s<a+u)h+=H*Math.pow((s-a)/u,1.65);else if(s>=a+u&&s<a+u+t)h+=H-.12*smooth((s-a-u)/t);else if(s>=a+u+t&&s<a+u+t+d)h+=(H-.12)*(1-smooth((s-a-u-t)/d))}
+    for(const[a,u,H,t,d]of D.gaps){if(s>a&&s<a+u)h+=H*Math.pow((s-a)/u,1.65);else if(s>=a+u+t&&s<a+u+t+d)h+=(H-1.2)*(1-smooth((s-a-u-t)/d))}
     for(const[a,b,H,w]of D.rollers)if(s>a&&s<b)h+=H*(1-Math.cos((s-a)/w*6.283))/2*smooth((s-a)/4)*smooth((b-s)/4);return h};
   T.feature=feature;
-  const tilt=s=>.1+.2*Math.sin(s/64+.6);
+  // ravine under a gap jump, right across the hill
+  const ravine=(s,d)=>{let h=0;for(const[a,u,,t]of D.gaps)h=Math.max(h,smooth((s-a-u)/.5)*smooth((a+u+t-s)/.5)*(6.5+noise(d*.2,a)*1.5));return h};
+  // canyon: a cliff wall on one side, a long drop on the other, swapping over as you go down
+  const canyon=(d,s)=>{const ae=Math.abs(d),sw=clamp(Math.sin(s/75+.9)*3,-1,1),k=(Math.sign(d)*sw+1)/2,n=fbm(s*.05+(d>0?9:0),3.3),n2=fbm(s*.09+(d>0?4:20),7.7),n3=fbm(d*.12,s*.12);
+    const wall=smooth((ae-6.4-n*2)/3.4)*7+smooth((ae-13-n2*5)/3.6)*(11+n*5)+smooth((ae-26-n*8)/5)*(15+n2*8)+n3*1.2*smooth((ae-4)/5),
+      drop=-smooth((ae-7.4-n2*1.2)/3.6)*10-smooth((ae-13-n*4)/4)*(11+n2*4)+n3*1.6*smooth((ae-6)/6)+smooth((ae-46-n*8)/7)*24+smooth((ae-60)/9)*20;
+    return lerp(drop,wall,k)+(smooth((-14-s)/10)+smooth((s-D.len-70)/14))*22*smooth((ae-0)/3+1)};
+  const tilt=s=>D.desert?0:.1+.2*Math.sin(s/64+.6);
   function raw(i,d){const s=S0+i*ds,c=Math.cos(an[i]),e=d*c,ae=Math.abs(e),x=cx[i]+d,k=ka[i];
     const B=clamp((Math.abs(k)-.008)*36,0,1.25),out=k>0?-e:e; // berm on the outside of the corner
     let tr=ba[i]-.07*(1-smooth(ae/1.1))+noise(x*1.7,s*1.7)*.022+noise(x*.55,s*.55)*.05;
     const wear=Math.exp(-((ae-.36)**2)/.02)*.018;tr-=wear;
+    for(const r of D.traps)if(r.k==='rut'&&s>r.s&&s<r.to){const t=(s-r.s)/(r.to-r.s);tr-=.2*Math.exp(-(((e-lerp(r.e,r.e2,t*t))/.22)**2))*smooth(t*5)*smooth((r.to-s)/.6)}
     if(B>0)tr+=B*Math.pow(clamp((out-.1)/2.1,0,1),1.7)*1.05-B*.1*smooth((-out)/1.4);
     tr+=feature(s)*(1-smooth((ae-1.75)/1.7));
     const far=smooth((ae-2)/16),sd=Math.sign(d)*Math.min(Math.abs(d),14+(Math.abs(d)-14)*.55);
     let side=lerp(ba[i],bs[i],smooth((ae-1.6)/2.5))+tilt(s)*sd+fbm(x*.11,s*.11)*(.5+1.5*far)+fbm(x*.031+4,s*.031)*7*far+noise(x*.9,s*.9)*.07+.1;
     const st=B>.05&&out>0?lerp(1.45,2.5,Math.min(1,B)):1.45,bl=1-smooth((ae-st)/(2.1+B));
-    return lerp(side,tr,bl)}
+    if(D.desert)side=lerp(ba[i],bs[i],smooth((ae-1.6)/2.5))+canyon(d,s)+noise(x*.9,s*.9)*.06+fbm(x*.2,s*.2)*.3*smooth((ae-2)/3)+.08;
+    return lerp(side,tr,bl)-ravine(s,d)}
   const off=[];for(let o=0;o<=3.01;o+=.2)off.push(o);let w=.28,o=3;while(o<78){o+=w;w*=1.135;off.push(o)}
   const O=[...off.slice(1).reverse().map(v=>-v),...off].map(v=>+v.toFixed(3)),C=O.length,H=new Float32Array(N*C);
   for(let i=0;i<N;i++)for(let j=0;j<C;j++)H[i*C+j]=raw(i,O[j]);
@@ -53,17 +85,34 @@ const T=(()=>{
   // Things on the trail the tyres can feel, in 2 m buckets
   const R=rng(41),bk=new Map(),put=(s,r,o)=>{for(let b=Math.floor((s-r)/2);b<=Math.floor((s+r)/2);b++){if(!bk.has(b))bk.set(b,[]);bk.get(b).push(o)}};
   T.roots=[];T.stones=[];
-  const root=(s,x0,len,r,dir)=>{const p=[];let X=x0,S=s,a=dir;const n=Math.ceil(len/.28);for(let k=0;k<=n;k++){const t=k/n;p.push({x:X,s:S,r:r*(1-.72*t)*(1+.15*(R()-.5))});a+=(R()-.5)*1.15;a=lerp(a,dir,.12);X+=Math.cos(a)*.28;S+=Math.sin(a)*.28}
+  const root=(s,x0,len,r,dir,R)=>{const p=[];let X=x0,S=s,a=dir;const n=Math.ceil(len/.28);for(let k=0;k<=n;k++){const t=k/n;p.push({x:X,s:S,r:r*(1-.72*t)*(1+.15*(R()-.5))});a+=(R()-.5)*1.15;a=lerp(a,dir,.12);X+=Math.cos(a)*.28;S+=Math.sin(a)*.28}
     T.roots.push(p);for(let k=0;k<n;k++){const A=p[k],B=p[k+1];put((A.s+B.s)/2,.4,{t:0,A,B})}};
-  for(const[a,b]of D.rootsAt)for(let s=a;s<b;s+=.5+R()*1.5){const sd=R()<.5?-1:1,x=T.cx(s)-sd*(1.5+R()*1.3);root(s,x,2.4+R()*2.6,.045+R()*.045,(sd>0?0:Math.PI)+(R()-.5)*1.5);if(R()<.4)root(s+.2,x,1.2+R()*1.4,.03+R()*.03,(sd>0?0:Math.PI)+(R()-.5)*1.5)}
+  for(const[a,b]of D.rootsAt)for(let s=a;s<b;s+=.5+R()*1.5){const sd=R()<.5?-1:1,x=T.cx(s)-sd*(1.5+R()*1.3);root(s,x,2.4+R()*2.6,.045+R()*.045,(sd>0?0:Math.PI)+(R()-.5)*1.5,R);if(R()<.4)root(s+.2,x,1.2+R()*1.4,.03+R()*.03,(sd>0?0:Math.PI)+(R()-.5)*1.5,R)}
+  // ---- traps. Own random list, so nothing else on the hill moves when these change
+  const Rt=rng(905),atE=(s,e)=>T.cx(s)+e/Math.cos(T.ang(s));T.atE=atE;
+  T.kicks=[];T.hot=[]; // kicks: low lips that throw you sideways. hot: from, to, and the part of the trail that is blocked
+  for(const q of D.traps){const d=q.side||0;let lo=q.e-.75,hi=q.e+.75;
+    if(q.k==='lip'){lo=d>0?.35:-2.3;hi=d>0?2.3:-.35;T.kicks.push({s:q.s,lo,hi,to:d,n:q.n});if(!D.desert){root(q.s-.35,atE(q.s-.35,d*2.35),2.4,.125,(d>0?Math.PI:0)-d*.28,Rt);root(q.s-.1,atE(q.s-.1,d*2.5),1.3,.06,(d>0?Math.PI:0)-d*.7,Rt)}}
+    if(q.k==='rut'){lo=Math.min(q.e,q.e2)-.4;hi=Math.max(q.e,q.e2)+.4;T.kicks.push({s:q.to,lo:q.e2-.35,hi:q.e2+.35,to:Math.sign(q.e2),n:q.n})}
+    if(q.k==='branch'){lo=d>0?.1:-3;hi=d>0?3:-.1}if(q.k==='boulder'||q.k==='fall'){lo=1.5*q.from-.95;hi=lo+1.9}if(q.k==='weed'){lo=.55*q.from-1.05;hi=lo+2.1}if(q.k==='chase'){lo=hi=9}
+    T.hot.push({a:q.s,b:q.to||q.s,lo,hi})}
+  // a line that misses the traps, for riders that steer themselves
+  T.dodge=(s,e)=>{for(const h of T.hot)if(s>h.a-22&&s<h.b+1.5&&e>h.lo-.4&&e<h.hi+.4){const l=h.lo-.4,r=h.hi+.4;return Math.abs(l)<Math.abs(r)?l:r}return e}
   // called once the scanned rocks are loaded, so the tyres ride over their real shape
   T.addStone=o=>{T.stones.push(o);put(o.s,o.rad,{t:1,o})};
   T.placeStones=types=>{const add=(s,x,k,z,sink)=>{const t=types[k],rot=R()*6.283,y=T.g(x,s)-t.h*z*sink;T.addStone({k,s,x,z,rot,y,rad:t.r*z,c:Math.cos(rot),n:Math.sin(rot),t})};
-    const[a,b]=D.garden;for(let s=a;s<b;s+=.62){const m=1.5;for(let q=0;q<2;q++){const x=T.cx(s)+(R()*2-1)*m,z=.17+R()*.2;add(s+R()*.5,x,R()*types.length|0,z,.5+R()*.18)}}
-    for(let s=30;s<D.len-10;s+=2.6+R()*5){if(D.jumps.some(j=>s>j[0]-3&&s<j[0]+30))continue;const z=.08+R()*.13;add(s,T.cx(s)+(R()*2-1)*1.5,R()*types.length|0,z,.45)}
-    for(let s=20;s<D.len+20;s+=.8+R()*1.6){const sd=R()<.5?-1:1,z=.1+R()*.42*(R()<.3?2:1);add(s,T.cx(s)+sd*(2.0+R()*2.2+z),R()*types.length|0,z,.35)}
+    const[a,b]=D.garden;for(let s=a;s<b;s+=.62){const m=1.5;for(let q=0;q<2;q++){const x=T.cx(s)+(R()*2-1)*m,z=.13+R()*.16;add(s+R()*.5,x,R()*types.length|0,z,.5+R()*.18)}}
+    for(let s=30;s<D.len-10;s+=5+R()*9){if([...D.jumps,...D.gaps].some(j=>s>j[0]-6&&s<j[0]+38))continue;const z=.08+R()*.13;add(s,T.cx(s)+(R()*2-1)*1.5,R()*types.length|0,z,.45)}
+    for(let s=20;s<D.len+20;s+=.8+R()*1.6){if(D.gaps.some(j=>s>j[0]-1&&s<j[0]+36))continue;const sd=R()<.5?-1:1,z=.1+R()*.42*(R()<.3?2:1);add(s,T.cx(s)+sd*(2.0+R()*2.2+z),R()*types.length|0,z,.35)}
     // rock step under the drop
-    for(let q=-2.2;q<=2.2;q+=.55)add(D.drop[0]+.55+R()*.25,T.cx(D.drop[0])+q,R()*types.length|0,.5+R()*.12,.95)};
+    for(let q=-2.2;q<=2.2;q+=.55)add(D.drop[0]+.55+R()*.25,T.cx(D.drop[0])+q,R()*types.length|0,.5+R()*.12,.95);
+    // half buried rocks: the tallest shapes, sunk until about a foot shows. Solid, but low enough to hop
+    const by=types.map((t,i)=>i).sort((a,b)=>types[b].h/types[b].r-types[a].h/types[a].r);
+    const rock=(s,e,r,out,k)=>{const t=types[by[k%Math.min(3,by.length)]],z=Math.max(r/t.r,(out+.06)/t.h),x=atE(s,e),rot=Rt()*6.283;return{k:by[k%Math.min(3,by.length)],s,x,z,rot,y:T.g(x,s)-t.h*z+out,rad:t.r*z,c:Math.cos(rot),n:Math.sin(rot),t}};let n=0;
+    for(const q of D.traps){if(q.k==='rock'){const o=rock(q.s,q.e,.45,.27,n++);T.stones.push(o);T.addSolid({x:o.x,s:o.s,r:.27,y:T.g(o.x,o.s)-.1,h:.33,why:q.why})}
+      // the only clue to a rut: washed out pebbles along its edges
+      if(q.k==='rut')for(let s=q.s+.8;s<q.to+.4;s+=.55+Rt()*.5){const t=(s-q.s)/(q.to-q.s),e=lerp(q.e,q.e2,t*t)+(Rt()<.5?-1:1)*(.26+Rt()*.14);T.addStone(rock(s,e,.05+Rt()*.05,.035+Rt()*.03,n++))}
+      if(q.k==='lip'&&D.desert)for(let e=.5;e<2.2;e+=.42)T.addStone(rock(q.s+Rt()*.12+e*.12,q.side*e,.36,.11,n++))}};
   T.bump=(x,s)=>{const l=bk.get(Math.floor(s/2));if(!l)return 0;let m=0;for(const q of l){
       if(q.t===0){const{A,B}=q,dx=B.x-A.x,dz=B.s-A.s,t=clamp(((x-A.x)*dx+(s-A.s)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(x-A.x-dx*t,s-A.s-dz*t),r=lerp(A.r,B.r,t);if(d<r*1.35)m=Math.max(m,r*1.25*Math.cos(d/r/1.35*1.5708))}
       else{const o=q.o,dx=x-o.x,dz=-(s-o.s);if(dx*dx+dz*dz>o.rad*o.rad)continue;const u=(dx*o.c-dz*o.n)/o.z,v=(dx*o.n+dz*o.c)/o.z,h=o.t.top(u,v);if(h>0)m=Math.max(m,o.y+h*o.z-T.g(x,s))}}return m};
