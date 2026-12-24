@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scree: forest test run</title>
+<meta name="claude:search" content="A realistic downhill mountain bike game in the browser. Ride one forest trail against the clock with jumps, roots, banked corners and a rock garden, from behind the rider or through a helmet camera. Dark, sunlit fir forest look. Also known as an MTB downhill simulator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap"><link rel="stylesheet" href="style.css"></head>
+<body class="wait"><canvas id="c"></canvas>
+<main id="start"><h1>Scree</h1><p class="sub">Forest test run. One trail, one rider, 640 metres down.</p><div class="row"><button id="go" class="big">Ride</button><button id="friends" class="tall">Ride with friends</button><button id="open" class="tall">Settings</button></div>
+<dl><div><dt>W</dt><dd>Pedal</dd></div><div><dt>S</dt><dd>Brake. Hold it to skid</dd></div><div><dt>A D</dt><dd>Steer</dd></div><div><dt>Space</dt><dd>Hold, then let go to hop</dd></div><div><dt>C</dt><dd>Helmet camera</dd></div><div><dt>R</dt><dd>Back on the trail</dd></div><div><dt>M</dt><dd>Mute</dd></div><div><dt>Esc</dt><dd>Pause and settings</dd></div></dl>
+<p id="best"></p><details><summary>Credits</summary><p>Ground, trees, plants, rocks and sky: <a href="https://polyhaven.com">Poly Haven</a> (CC0). Rider: Microsoft Rocketbox (MIT), changed. Bike: <a href="https://sketchfab.com/3d-models/e3cd36c670cd4d19ab630a8468906667">Afterburner Downhill Mountainbike</a> by Matt Nugent, changed. Helmet: <a href="https://sketchfab.com/3d-models/b9257d77a8ba437b8e4aa2cc1e7eb51e">Dirtbike helmet</a> by moto man 135, changed. Both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></details></main>
+<section id="hud"><div id="tm">0:00.00</div><div id="speed"><b id="sp">0</b><span>km/h</span></div><div id="line"><i id="pg"></i></div><p id="pos"></p><p id="note" role="status"></p><p id="hint">Brake before the corner, then let the bank carry you round.</p></section>
+<section id="end"><p id="rb"></p><div id="rt"></div><p id="rs"></p><ol id="res"></ol><button id="re" class="big">Ride again</button><button id="menu">Menu</button></section>
+<button id="cog">Settings</button>
+<section id="set" class="panel" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><div><h2 id="sh">Settings</h2>
+<label for="s-vol">Volume</label><input id="s-vol" type="range" min="0" max="100" step="5"><output for="s-vol"></output>
+<label for="s-bike">Bike and trail</label><input id="s-bike" type="range" min="0" max="100" step="5"><output for="s-bike"></output>
+<label for="s-air">Wind and birds</label><input id="s-air" type="range" min="0" max="100" step="5"><output for="s-air"></output>
+<label for="s-shake">Camera shake</label><input id="s-shake" type="range" min="0" max="100" step="5"><output for="s-shake"></output>
+<span>Sound</span><button id="mute" class="wide"></button>
+<span>Camera</span><button id="view" class="wide">Behind</button>
+<span>Picture</span><span class="seg wide" role="group" aria-label="Picture quality"><button data-q="0">Low</button><button data-q="1">Medium</button><button data-q="2">High</button></span>
+<p class="row"><button id="done" class="big">Done</button><button id="quit" class="tall">Quit to menu</button></p></div></section>
+<section id="room" class="panel" role="dialog" aria-modal="true" aria-labelledby="rh" hidden><div><h2 id="rh">Ride with friends</h2>
+<form id="enter"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" placeholder="Rider">
+<div class="pair"><button type="button" id="host" class="big">Host a room</button></div>
+<label for="cd">Or join with a room code</label><div class="row join"><input id="cd" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button id="join" class="tall">Join</button></div>
+<p id="err" role="alert"></p><button type="button" id="back">Back</button></form>
+<div id="lobby" hidden><p>Room code</p><p id="code"></p><button id="copy">Copy invite link</button><ul id="who"></ul><p id="wait" role="status"></p><p class="row"><button id="start-race" class="big">Start race</button><button id="leave" class="tall">Leave room</button></p></div></div></section>
+<div id="touch"><button data-k="l" aria-label="Left">&#9664;</button><button data-k="r" aria-label="Right">&#9654;</button><i></i><button data-k="h">Hop</button><button data-k="b">Brake</button></div>
+<div id="load"><h1>Scree</h1><p id="msg">Loading</p><div><i id="bar"></i></div></div>
+<script src="vendor/three.js"></script><script src="js/track.js"></script><script src="js/sim.js"></script><script src="js/world.js"></script><script src="js/rider.js"></script><script src="js/fx.js"></script><script src="js/net.js"></script><script src="js/main.js"></script></body></html>
