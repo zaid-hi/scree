@@ -10,11 +10,18 @@ A realistic downhill mountain bike game that runs in the browser. Three trails (
 - **Knockout:** the last rider at each checkpoint is out. The last two race to the line. Once you are out or finished, 1, 2 and 3 drop a trap in front of whoever you are watching.
 - **Replays:** "Best crash" and "Best hit" on the results screen. They can be saved as a video.
 - **H** laughs at people.
+- **Boost cans:** small ones on the trail add some boost, the big blue ones fill it.
+- **Who is where:** a live scoreboard with the gaps, and a small map. Hold Tab for the big map, V keeps it open. On a phone, tap the small map.
+- **Fastest times:** a table for each map on the start screen. Type a name and finish a run.
 - The trails hide a few traps of their own. They do the same thing every run.
 
 Play: https://zaid-hi.github.io/scree/
 
-To ride with friends, choose "Ride with friends", host a room and send them the invite link. Browsers connect to each other directly; the free public PeerJS service introduces them.
+## Riding with friends
+
+Choose "Ride with friends" and open your room, or pick one from the list. The code stays the same every time, and the room stays open after each race: everyone meets in the lobby, presses "I am ready", and it starts by itself. If the host leaves, the room moves to someone else.
+
+Browsers connect to each other directly. The free public PeerJS service introduces them, two public MQTT brokers (HiveMQ and EMQX) carry the list of open rooms, and five public Nostr relays keep the fastest times. Room names, rider names and times are public, so use a nickname. Set the room list to "Hidden" to keep a room off it.
 
 No build step. Open `index.html`.
 
