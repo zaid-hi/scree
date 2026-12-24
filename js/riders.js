@@ -20,7 +20,7 @@ class Racer{
     if(crash){if(!this.rd.f)this.rd.startFall({...o,pr:o.pr||0});const q=this.rd.fall(dt);this.rig.position.copy(q.p);this.rig.rotation.set(q.pt,-q.y,-q.r);U.set(o);this.batM.visible=false;return}
     this.rd.f=null;placeRig(this.rig,o);U.set({...o,del:clamp(o.del*1.25,-.6,.6)});this.rig.updateMatrixWorld(true);o.atk=this.atk;o.hasBat=this.bat>0;this.rd.ride(o,Math.max(dt,.001));
     const b=this.batM,B=this.rd.batAt;b.visible=this.bat>0&&!!B&&!(this.fp&&B.back);if(b.visible){b.position.copy(B.p);b.quaternion.setFromUnitVectors(_u.set(0,0,-1),B.d)}}
-  label(cam){if(!this.tag)return;if(!this.rig||!this.rig.visible){this.tag.hidden=true;return}const p=this.rig.position.clone(),d=p.distanceTo(cam.position);p.y+=2.05;p.project(cam);const v=p.z<1&&d<70&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05;this.tag.hidden=!v;if(v)this.tag.style.transform=`translate(${(p.x*.5+.5)*innerWidth}px,${(-p.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`}
+  label(cam){if(!this.tag)return;const t=this.honk>0?this.name+': Ha ha!':this.name;if(t!==this.said)this.tag.textContent=this.said=t;if(!this.rig||!this.rig.visible){this.tag.hidden=true;return}const p=this.rig.position.clone(),d=p.distanceTo(cam.position);p.y+=2.05;p.project(cam);const v=p.z<1&&d<70&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05;this.tag.hidden=!v;if(v)this.tag.style.transform=`translate(${(p.x*.5+.5)*innerWidth}px,${(-p.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`}
   drop(){this.dead=true;if(this.tag)this.tag.remove();if(this.rig){this.scene.remove(this.rig,this.man,this.batM);for(const r of[this.rig,this.man])r.traverse(m=>{if(m.isMesh){if(m.isInstancedMesh)m.dispose();if(m.isSkinnedMesh)m.skeleton.dispose();[].concat(m.material).forEach(k=>k.dispose())}})}}
 }
 // steering for computer riders
@@ -35,10 +35,11 @@ class Local extends Racer{ // runs its own physics
   run(dt,inp){const m=this.sim,H=1/240;this.acc=Math.min(.06,this.acc+dt);while(this.acc>=H&&!m.crash){snap(m,this.a);m.step(H,inp);snap(m,this.b);this.acc-=H}between(this.a,this.b,m.crash?1:clamp(this.acc/H,0,1),this.view);this.view.pr=m.pr}
 }
 class Cpu extends Local{
-  constructor(scene,id){super(scene,id,CPUS[id-1]);this.grip=[8.3,7.7,7.1,8.0,7.4,7.9,6.9][id-1];this.lane=this.home=0;this.calm=1;this.cool=2;this.tagUp();this.ready=this.load()}
-  start(e,s){super.start(e,s);this.lane=this.home=e;this.cool=2+Math.random()*2}
-  think(dt,me,fight,go){const m=this.sim;if(!go)return{steer:0};if(this.done)return{steer:0,brake:true};const gap=m.s-me.s;this.cool-=dt;
-    const near=!me.crash&&Math.abs(gap)<7;const goal=near&&this.cool<.6?clamp(T.e(me.x,me.s)+(T.e(m.x,m.s)<T.e(me.x,me.s)?-.95:.95),-1.7,1.7):m.s<40?this.home*(m.s<6?1:Math.min(1,1.15/Math.abs(this.home||1))):[-.5,.5,0,-.95,.95,-.25,.25][this.id-1];const jump=TRAIL.lips.some(l=>m.s>l-30&&m.s<l+2);this.lane+=(clamp(T.dodge(m.s,clamp(goal,-1.25,1.25)*(jump?.3:1)),-1.5,1.5)-this.lane)*Math.min(1,dt*2.4); // ease around things instead of swerving
+  constructor(scene,id){super(scene,id,CPUS[id-1]);this.grip=[8.3,7.7,7.1,8.0,7.4,7.9,6.9][id-1];this.lane=this.home=0;this.calm=1;this.cool=2;this.tagUp();this.ready=this.load();this.seen=new WeakMap()}
+  spots(h){if(!this.seen.has(h))this.seen.set(h,Math.random()<(h.p.t>1.5?.75:.4));return this.seen.get(h)} // some of them notice a trap you placed, most do not
+  start(e,s){super.start(e,s);this.gone=this.goneT=this.honk=this.gap=0;this.lane=this.home=e;this.cool=2+Math.random()*2}
+  think(dt,me,fight,go){const m=this.sim;if(!go)return{steer:0};if(this.done)return{steer:0,brake:true};const free=me===m,gap=free?0:m.s-me.s;this.cool-=dt;
+    const near=!free&&!me.crash&&Math.abs(gap)<7;const goal=near&&this.cool<.6?clamp(T.e(me.x,me.s)+(T.e(m.x,m.s)<T.e(me.x,me.s)?-.95:.95),-1.7,1.7):m.s<40?this.home*(m.s<6?1:Math.min(1,1.15/Math.abs(this.home||1))):[-.5,.5,0,-.95,.95,-.25,.25][this.id-1];const jump=TRAIL.lips.some(l=>m.s>l-30&&m.s<l+2);let ln=T.dodge(m.s,clamp(goal,-1.25,1.25)*(jump?.3:1));for(const h of T.extra)if(m.s>h.a-20&&m.s<h.a+1.5&&ln>h.lo-.5&&ln<h.hi+.5&&this.spots(h))ln=Math.abs(h.lo-.55)<Math.abs(h.hi+.55)?h.lo-.55:h.hi+.55;this.lane+=(clamp(ln,-1.7,1.7)-this.lane)*Math.min(1,dt*2.4); // ease around things instead of swerving
     if(this.cool<0&&m.ground)for(const sd of[1,-1]){const f=fight.find(this,sd);if(f){if(f.B instanceof Cpu&&Math.random()<.75){this.cool=1.2;break}fight.swing(this,sd);this.cool=(1.3+Math.random()*2)*this.calm;break}}
     const i=botIn(m,{ai:1,lane:this.lane,grip:this.grip,top:gap>14?9.5:gap>5?12.5:99});if(gap<-14){m.bst=.5;i.boost=Math.abs(T.kap(m.s+10))<.02&&i.vm>m.v+3}
     if(jump){i.boost=false;if(m.v>12.8)i.pedal=false;if(m.v>13.8)i.brake=true} // do not overshoot the jumps
@@ -49,9 +50,9 @@ class Cpu extends Local{
 }
 class Ghost extends Racer{ // a friend, drawn a tenth of a second behind so the movement stays smooth
   constructor(scene,id,name){super(scene,id,name);this.sim=this.view;this.buf=[];this.tagUp();this.ready=this.load()}
-  clear(){this.buf=[];this.off=undefined;this.atk=null;this.bat=0;for(const k in this.view)delete this.view[k];if(this.rd)this.rd.f=null}
+  clear(){this.buf=[];this.off=undefined;this.gone=this.goneT=this.honk=0;this.atk=null;this.bat=0;for(const k in this.view)delete this.view[k];if(this.rd)this.rd.f=null}
   push(t,d,f){const n=performance.now()-t;this.off=this.off===undefined?n:Math.min(n,this.off+.3);const B=this.buf;if(B.length&&t<=B[B.length-1].t)return;B.push({t,d,f});if(B.length>40)B.shift()}
-  tick(dt,show){const B=this.buf,on=!!(show&&B.length&&this.rd);this.show(on);if(!on)return;
+  tick(dt,show){const B=this.buf,on=!!(show&&B.length&&this.rd&&!(this.gone&&(this.goneT+=dt)>1.6));this.show(on);if(!on)return;
     const rt=performance.now()-this.off-(this.late||110);while(B.length>2&&B[1].t<rt)B.shift();const a=B[0],b=B[1]||a,o=this.view,far=Math.abs(b.d[1]-a.d[1])>5;let k=b===a?0:clamp((rt-a.t)/(b.t-a.t),0,1);if(far)k=k<1?0:1;VK.forEach((n,i)=>o[n]=Math.abs(b.d[i]-a.d[i])>3&&n!=='s'&&n!=='x'?b.d[i]:lerp(a.d[i],b.d[i],k));
     const l=k<1?a:b,ex=clamp((rt-b.t)/1000,0,.25);if(ex>0&&!(b.f&4)){o.x+=o.vx*ex;o.s+=o.vs*ex;if(b.f&1)o.y=Math.max(o.y,T.g(o.x,o.s)-.1)}
     o.ground=!!(l.f&1);o.pedal=l.f&2?1:0;o.crash=l.f&4?1:0;this.bat=l.f&128?1:0;

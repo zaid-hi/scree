@@ -98,6 +98,11 @@ const T=(()=>{
     T.hot.push({a:q.s,b:q.to||q.s,lo,hi})}
   // a line that misses the traps, for riders that steer themselves
   T.dodge=(s,e)=>{for(const h of T.hot)if(s>h.a-22&&s<h.b+1.5&&e>h.lo-.4&&e<h.hi+.4){const l=h.lo-.4,r=h.hi+.4;return Math.abs(l)<Math.abs(r)?l:r}return e}
+  // where riders may put their own traps: not at the start or finish, near a jump, or on top of another trap
+  T.shut=[[-99,45],[D.len-14,1e9],[D.drop[0]-9,D.drop[0]+9],...D.jumps.map(j=>[j[0]-9,j[0]+j[1]+j[3]+j[4]+8]),...D.gaps.map(j=>[j[0]-14,j[0]+j[1]+j[3]+j[4]+14]),...D.traps.map(q=>[q.s-13,(q.to||q.s)+13])];
+  T.open=(s,taken=[])=>!T.shut.some(z=>s>z[0]&&s<z[1])&&!taken.some(t=>Math.abs(t-s)<13);
+  T.fit=(s,taken)=>{for(let d=0;d<D.len;d+=.5)for(const k of[1,-1])if(T.open(s+d*k,taken))return s+d*k;return null};
+  T.extra=[]; // the part of the trail each added trap blocks, for computer riders that spot it
   // called once the scanned rocks are loaded, so the tyres ride over their real shape
   T.addStone=o=>{T.stones.push(o);put(o.s,o.rad,{t:1,o})};
   T.placeStones=types=>{const add=(s,x,k,z,sink)=>{const t=types[k],rot=R()*6.283,y=T.g(x,s)-t.h*z*sink;T.addStone({k,s,x,z,rot,y,rad:t.r*z,c:Math.cos(rot),n:Math.sin(rot),t})};

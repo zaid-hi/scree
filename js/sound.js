@@ -47,6 +47,7 @@ class Snd{
   trick(p=200){if(!this.c)return;const t=this.c.currentTime+.01,ch=this.chord().slice(1),k=Math.min(7,3+(p/260|0)),l=[...ch,...ch.map(v=>v+12)];for(let i=0;i<k;i++){const n=l[Math.min(l.length-1,i+1)]+12,s=t+i*.085;for(const[m,a,d]of[[1,1,1.6],[2.001,.2,.7]])if(hz(n)*m<4500)this.note(hz(n)*m,s,.15*a*(.7+.3*i/k),.008,d,this.bike);this.note(hz(n),s,.1,.008,1.6,this.wetB)}this.note(hz(ch[0]),t,.12,.02,1.6,this.bike,'triangle')}
   land(f){this.hit(Math.min(1,.2+f*.08),70)}
   ko(){if(!this.c)return;const t=this.c.currentTime+.01,ch=this.chord();[ch[2]+12,ch[4]+12].forEach((n,i)=>{this.note(hz(n),t+i*.13,.17,.008,.9,this.bike,'triangle');this.note(hz(n),t+i*.13,.1,.008,1.2,this.wetB)})}
+  horn(v=1){if(!this.c||v<=0)return;const t=this.c.currentTime+.01;for(const[a,d]of[[0,.13],[.19,.34]])for(const[f,k]of[[349,.12],[277,.12],[175,.06]])this.note(f,t+a,k*v,.012,d,this.bike,'sawtooth',f*.94)}
   boost(on){this.bo=on?1:0}
   // rumble: something heavy is moving. whip, slap, knock, rustle: see traps.js
   trap(k,v=1){if(!this.c)return;const t=this.c.currentTime+.01;if(k==='rumble')this.puff(t,.95*v,.35,2.4,150,this.bike);else if(k==='whip'){const f=this.puff(t,.5*v,.07,.3,300,this.air,.7,'bandpass');f.linearRampToValueAtTime(800,t+.12);f.linearRampToValueAtTime(260,t+.4)}else if(k==='rustle')for(let i=0;i<4;i++)this.puff(t+i*.09,.28*v*(1-i*.15),.03,.12,750,this.air,.5,'bandpass');

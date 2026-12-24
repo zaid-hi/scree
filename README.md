@@ -6,7 +6,11 @@ A realistic downhill mountain bike game that runs in the browser. Three trails (
 - **Jump and tricks:** hold Space and let go to jump. In the air, S is a backflip, W a frontflip, Space + A or D a 360 spin. Hold Space for a Superman.
 - **Fight:** Q hits left, E hits right. Pick up a bat for four big swings.
 - **Watch:** after you finish, the left and right arrows switch between the riders still on the hill.
-- The trails hide a few traps. They do the same thing every run.
+- **Your own trap:** "Place a trap" on the start screen, in a room or on the results screen. Drag it onto the small map or the trail. Nobody else sees where it is.
+- **Knockout:** the last rider at each checkpoint is out. The last two race to the line. Once you are out or finished, 1, 2 and 3 drop a trap in front of whoever you are watching.
+- **Replays:** "Best crash" and "Best hit" on the results screen. They can be saved as a video.
+- **H** laughs at people.
+- The trails hide a few traps of their own. They do the same thing every run.
 
 Play: https://zaid-hi.github.io/scree/
 
