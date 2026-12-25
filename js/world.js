@@ -15,7 +15,7 @@ float ff=1.-exp(-pow(pathLength*fogDensity,1.4));gl_FragColor.rgb=mix(gl_FragCol
 #endif`;
 // Fir Forest: the crowns overhead keep most of the sun off the ground. One small picture of branch shadows, laid out along the sun's rays, shades everything (ground, plants, riders) near and far. The tops of the trees stand clear of it
 if(TRAIL.shade){const x=new V3().crossVectors(new V3(0,1,0),SUN).normalize(),y=new V3().crossVectors(SUN,x),g=v=>`vec3(${v.toArray().map(n=>n.toFixed(5)).join(',')})`;
-C.shade=`uniform sampler2D cnT;float shadeAt(vec3 p){vec2 q=vec2(dot(p,${g(x)}),dot(p,${g(y)}));float a=texture2D(cnT,q/21.).r,b=texture2D(cnT,q.yx/73.+.31).g;return smoothstep(.16,.92,a+(b-.5)*1.25);}\n`;
+C.shade=`uniform sampler2D cnT;float shadeAt(vec3 p){vec2 q=vec2(dot(p,${g(x)}),dot(p,${g(y)}));float a=texture2D(cnT,q/21.).r,b=texture2D(cnT,q.yx/73.+.31).g;return smoothstep(.26,.82,a+(b-.5)*1.42);}\n`;
 C.lights_physical_pars_fragment=C.shade+'#ifdef TALL\nvarying float vCh;\n#endif\nfloat cnK=1.,cnA=1.;\n'+C.lights_physical_pars_fragment;
 C.lights_fragment_begin=C.lights_fragment_begin.replace('IncidentLight directLight;',`IncidentLight directLight;
 #ifdef USE_FOG
@@ -23,7 +23,7 @@ C.lights_fragment_begin=C.lights_fragment_begin.replace('IncidentLight directLig
 #ifdef TALL
 o=smoothstep(4.5,13.,vCh);
 #endif
-cnK=mix(.04+.96*shadeAt(cameraPosition+vFogP),1.,o);cnA=mix(mix(.90,1.02,cnK),1.,o);}
+cnK=mix(.055+1.12*shadeAt(cameraPosition+vFogP),1.,o);cnA=mix(mix(.87,1.04,cnK),1.,o);}
 #endif`);const i=C.lights_fragment_begin.indexOf('NUM_DIR_LIGHTS > 0'),a=C.lights_fragment_begin;C.lights_fragment_begin=a.slice(0,i)+a.slice(i).replace('RE_Direct( directLight','directLight.color*=cnK;\nRE_Direct( directLight');
 C.lights_fragment_end+='\nreflectedLight.indirectDiffuse*=cnA*vec3(1.06,1.,.82);reflectedLight.indirectSpecular*=cnA*vec3(1.,.97,.86);';}}
 // things that reach up out of the shade: v = how high above their own foot this point is
