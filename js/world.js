@@ -325,6 +325,19 @@ totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c})*(.55-.45*(vec4(normal,0.)*vie
         for(const l of c.tree)for(const o of l){const e=T.e(o.x,o.s),ae=Math.abs(e);if(ae>6||lim(o.s,Math.sign(e))>3)continue;for(let q=0;q<3;q++){const y=2.35+K()*2.2,r=K()*6.283,z=Math.min(1.5,Math.max(.7,ae-2.1))*(.7+K()*.4);G_(c,'H'+(K()*2|0),mtx(o.x,o.y+y,o.s,r,z,z,0,-.1+(K()-.5)*.3))}}
         // more trunks further out, where trees were never solid anyway
         const more=snow?6:21;for(let q=0;q<more;q++){const s=a+K()*CELL,e=(17+Math.pow(K(),1.3)*56)*(K()<.5?-1:1),x=T.cx(s)+e,z=.75+K()*.6,k=K()<.4?0:K()<.5?1:2;y=foot(x,s,z);c.tree[k].push({m:mtx(x,y,s,K()*6.28,z,z*(.92+K()*.16),(K()-.5)*.05,(K()-.5)*.05),x,y,s,z,q:K()*4|0,v:K(),far:1})}}}
+    // A second pass after all the original planting keeps the tree and obstacle layout intact.
+    // Use the existing batches and avoid the sight lines to traps, ramps and cans.
+    for(let i=0;i<nc;i++){
+      const c=W.cells[i],a=c0+i*CELL;
+      sow(c,a,snow?9:dry?18:42,2.15,5.6,1.55,1,(x,s,e,sd,r,q)=>{
+        if(s<18||s>D.len-8||lim(s,sd)>2.6||fbm(s*.21+sd*13,x*.12)<-.18)return;
+        const size=(.72+r*.65)*(e<2.65?.72:1);
+        if(snow&&q<.38&&e>2.65)V(c,'Y',q*6|0,x,s,size*.84,r*7,.04);
+        else if(dry&&q<.32)V(c,'A',q*7|0,x,s,size*.88,r*7);
+        else if(!dry&&!snow&&q<.64)V(c,'F',q*7|0,x,s,size*1.16,r*7);
+        else V(c,'T',q*11|0,x,s,size,r*7);
+      });
+    }
     // steep cut faces get a skin of real blocks and ledges pushed out of the wall, so they have depth and an uneven outline. Snow lies where a ledge faces up
     if(!dry){const steep=(i,j)=>{const w=O[j+1]-O[j],a=(Math.abs(H[i*C+j+1]-H[i*C+j])+Math.abs(H[(i+1)*C+j+1]-H[(i+1)*C+j]))/2/w,b=(Math.abs(H[(i+1)*C+j]-H[i*C+j])+Math.abs(H[(i+1)*C+j+1]-H[i*C+j+1]))/2/ds;return a*a+b*b>1.5},far=O.map(o=>Math.abs(o)>46),across=q=>smooth((Math.abs(nr.getZ(q))-.70)/.16)*smooth((.52-nr.getY(q))/.18);
       const h3=(a,b,c)=>hash(a+b*57,c+b*131),block=(x,y,z)=>{const X=x/1.55,Y=y/.92,Z=z/1.55,i=Math.floor(X),j=Math.floor(Y),k=Math.floor(Z);let d1=9,d2=9,id=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const A=i+a,B=j+b,D=k+c,u=A+h3(A,B,D)-X,v=B+.15+.7*h3(A+91,B,D)-Y,w=D+h3(A,B+37,D)-Z,d=u*u+v*v+w*w;if(d<d1){d2=d1;d1=d;id=h3(A+17,B+5,D+3)*.75+.25*(v>0?1:0)}else if(d<d2)d2=d}return id*Math.min(1,(Math.sqrt(d2)-Math.sqrt(d1))*4.2)};
