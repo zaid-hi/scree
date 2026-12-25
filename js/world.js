@@ -8,7 +8,10 @@ uniform vec3 fogColor;varying vec3 vFogP;uniform float fogDensity;
 #endif
 vec3 hazeColor(vec3 rd){float a=max(dot(rd,vec3(${f(SUN.toArray())})),0.);return mix(vec3(${f(FOGCOL)}),vec3(${f(SUNCOL)})*1.7,pow(a,4.)*${TRAIL.snow?'.26':'.55'}+pow(a,40.)*${TRAIL.snow?'.30':'.35'});}`;
 C.fog_fragment=`#ifdef USE_FOG
-float fd=length(vFogP);float ff=1.-exp(-pow(fd*fogDensity,1.4));gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeColor(vFogP/fd),ff);
+// Keep the next turn clear. Extra haze builds beyond it, strongest in the canyon.
+float fd=length(vFogP);
+float pathLength=fd+max(fd-18.,0.)*${TRAIL.desert?'2.15':TRAIL.snow?'.58':'1.05'};
+float ff=1.-exp(-pow(pathLength*fogDensity,1.4));gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeColor(vFogP/fd),ff);
 #endif`;
 // Fir Forest: the crowns overhead keep most of the sun off the ground. One small picture of branch shadows, laid out along the sun's rays, shades everything (ground, plants, riders) near and far. The tops of the trees stand clear of it
 if(TRAIL.shade){const x=new V3().crossVectors(new V3(0,1,0),SUN).normalize(),y=new V3().crossVectors(SUN,x),g=v=>`vec3(${v.toArray().map(n=>n.toFixed(5)).join(',')})`;
