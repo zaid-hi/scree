@@ -3,8 +3,10 @@ const BK={a:.638,b:.643,R:.352,m:92,k:8600,travel:.19,mu:1.2};
 const TAU=Math.PI*2,turnsOf=a=>Math.round(a/TAU);
 class Sim{
   constructor(){this.ev=[];this.hp=100;this.bst=.35;this.style=0;this.reset(-6)}
-  reset(s,e=0){if(s<0)this.oops=null;const y=T.ang(s),x=T.cx(s)+e/Math.cos(y);Object.assign(this,{s,x,y:T.g(x,s)-.05,vx:0,vs:0,vy:0,yaw:y,yr:0,pitch:Math.atan((T.g(T.cx(s+.6),s+.6)-T.g(T.cx(s-.6),s-.6))/1.2),pr:0,roll:0,steer:0,del:0,
+  reset(s,e=0){if(s<0)this.oops=this.down=undefined;const y=T.ang(s),x=T.cx(s)+e/Math.cos(y);Object.assign(this,{s,x,y:T.g(x,s)-.05,vx:0,vs:0,vy:0,yaw:y,yr:0,pitch:Math.atan((T.g(T.cx(s+.6),s+.6)-T.g(T.cx(s-.6),s-.6))/1.2),pr:0,roll:0,steer:0,del:0,
     cf:.05,cr:.05,pf:0,ph:0,nf:0,nr:0,air:0,airMax:0,ground:true,pre:0,lean:0,crash:0,why:'',v:0,vl:0,slip:0,skid:0,rough:0,hit:0,crank:0,spinF:0,spinR:0,ax:0,ay:0,pedal:0,lock:false,safe:s,landed:0,flip:0,flr:0,spin:0,spr:0,tr:0,tk:0,trT:0,wob:0,boosting:false,shield:1.6,last:null,bp:0,held:0,ks:s+1,kicked:'',lip:0,ps:s,high:0,room:0,fall:0,hurtT:0,absorb:0,preT:0,wobT:0,want:0,wantS:0,aut:null,auS:null,fix:0,rate:8.4,fr:1})}
+  // where a launch at this climb rate comes down, in metres along the trail
+  fly(vy){let x=this.x,s=this.s,y=this.y,vx=this.vx,vs=this.vs;const h=.025;for(let t=0;t<4;t+=h){const q=1-.36*Math.hypot(vx,vs)/BK.m*h;vx*=q;vs*=q;vy-=7.7*h;x+=vx*h;s+=vs*h;y+=vy*h;if(t>.2&&y<T.g(x,s))break}return s}
   left(){let t=.08;for(;t<2.6;t+=.04)if(this.y+this.vy*t-3.85*t*t<T.g(this.x+this.vx*t,this.s+this.vs*t))break;return t} // seconds until landing
   tap(k,now,dir){const a=this[k]===null?Math.round(now/TAU)*TAU:this[k],to=a+dir*TAU,need=Math.abs(to-now)-.9,t=this.left()-.22;if(t<=0||need/t>12.5)return;this[k]=to;this.rate=clamp(need/t,7.4,12.5);this.fix=1}
   // somebody hit us: sideways shove, wobble, damage
@@ -12,11 +14,11 @@ class Sim{
   wheel(x,s,sy,cy){const R=BK.R;let m=-1e9;for(let k=-3;k<=3;k++){const d=k*.085,h=T.h(x+sy*d,s+cy*d)-(R-Math.sqrt(R*R-d*d));if(h>m)m=h}return m}
   step(dt,inp){this.ai=inp.ai;
     const B=BK,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw);let v=this.vx*sy+this.vs*cy,vl=this.vx*cy-this.vs*sy;
-    const sp=Math.hypot(this.vx,this.vs);this.shield=Math.max(0,this.shield-dt);this.wob=Math.max(0,this.wob-dt*1.5);this.clock=(this.clock||0)+dt;this.hurtT=(this.hurtT||0)-dt;if(this.hurtT<0)this.hp=Math.min(100,this.hp+dt*11);if(this.last&&(this.last.t-=dt)<0)this.last=null;const lev=this.bp||0,held=Math.abs(inp.steer)>.05;this.fr=inp.ai?1:held?Math.max(0,this.fr-dt*12):Math.min(1,this.fr+dt*1.5);const sq=inp.brake&&!(inp.trick&&!this.ground);this.bp=sq?Math.min(inp.soft||1,lev+dt*(lev<.45?9:3.2)):Math.max(0,lev-dt*9);this.held=sq&&this.ground&&this.bp>=1?(this.held||0)+dt:0;this.wobT+=dt;this.steer+=(clamp(inp.steer+Math.sin(this.wobT*13)*this.wob*.5,-1.35,1.35)-this.steer)*Math.min(1,dt*(inp.steer?inp.ai?9:lerp(8.5,5.2,smooth((sp-8)/7)):inp.ai?11:7)); // at speed the bars come round more gently, so a tap is a nudge
+    const sp=Math.hypot(this.vx,this.vs);this.shield=Math.max(0,this.shield-dt);this.wob=Math.max(0,this.wob-dt*1.5);this.clock=(this.clock||0)+dt;this.hurtT=(this.hurtT||0)-dt;if(this.hurtT<0)this.hp=Math.min(100,this.hp+dt*11);if(this.last&&(this.last.t-=dt)<0)this.last=null;const lev=this.bp||0,held=Math.abs(inp.steer)>.05;this.fr=inp.ai?1:held?Math.max(0,this.fr-dt*12):Math.min(1,this.fr+dt*1.5);const sq=inp.brake&&!(inp.trick&&!this.ground);this.bp=sq?Math.min(inp.soft||1,lev+dt*(lev<.45?9:3.2)):Math.max(0,lev-dt*9);this.held=sq&&this.ground&&this.bp>=1?(this.held||0)+dt:0;this.wobT+=dt;this.steer+=(clamp(inp.steer+Math.sin(this.wobT*13)*this.wob*.5,-1.35,1.35)-this.steer)*Math.min(1,dt*(inp.steer?inp.ai?9:lerp(8.5,5.2,smooth((sp-8)/7)):inp.ai?11:12)); // at speed the bars come round more gently, so a tap is a nudge
     const cp=Math.cos(this.pitch),sp_=Math.sin(this.pitch),leanT=inp.brake?-.09:this.ground?0:0;this.lean+=(leanT-this.lean)*dt*6;
     const a=B.a-this.lean,b=B.b+this.lean,W=[];let up=0,F=0,Lt=0,tq=0,yt=0,gl=0;
     for(const f of[1,0]){const o=(f?a:-b)*cp,wx=this.x+sy*o,ws=this.s+cy*o,h=this.wheel(wx,ws,sy,cy),c=h-(this.y+(f?a:-b)*sp_),pc=f?this.cf:this.cr,cv=pc<=0&&c>0?clamp(-this.vy+(f?-a:b)*this.pr*cp,-5,5):clamp((c-pc)/dt,-5,5);
-      let n=0,sl=0,sr=0;if(c>0){n=B.k*c+(cv>0?760:1350)*cv;if(c>B.travel)n+=(c-B.travel)*85000+(cv>0?cv*900:0);n=clamp(n,0,14000);
+      let n=0,sl=0,sr=0;if(c>0){n=B.k*c+(cv>0?760:1350)*cv;if(c>B.travel)n+=(c-B.travel)*85000*(cv>0||inp.ai?1:.3)+(cv>0?cv*900:0);/* bottomed out: the stop gives little back, so a heavy landing stays down */n=clamp(n,0,14000);
         sl=clamp((this.wheel(wx+sy*.13,ws+cy*.13,sy,cy)-this.wheel(wx-sy*.13,ws-cy*.13,sy,cy))/.26,-1.25,1.25);sr=clamp((T.g(wx+cy*.35,ws-sy*.35)-T.g(wx-cy*.35,ws+sy*.35))/.7,-1.15,1.15)}
       if(f)this.cf=Math.max(-.02,c);else this.cr=Math.max(-.02,c);W.push({f,n,sl,sr,o,c})}
     const wf=W[0],wr=W[1],on=wf.n+wr.n>0,e=Math.abs(T.e(this.x,this.s)),mu=B.mu*(TRAIL.grip||1)*(e<2.1?1:.78);
@@ -44,7 +46,10 @@ class Sim{
     // preload and hop
     if(inp.hop){if(on){this.pre=Math.min(1,this.pre+dt*3.2);this.preT=.15}else if((this.preT-=dt)<=0)this.pre=0}else if(this.pre>0){if(on){this.vy+=1.1+2.3*this.pre;this.pr+=.35}this.pre=this.preT=0}
     // Space held up a ramp: spring off the lip
-    const fs=this.s+cy*a;for(const l of TRAIL.lips)if(this.ps<l-.25&&fs>=l-.25&&e<2.6)this.lip=l;if(this.lip&&fs>this.lip+2.4)this.lip=0;if(this.lip&&(on||this.air<.12)&&sp>4){this.vy=Math.max(this.vy,sp*0.18)+(TRAIL.gaps.some(j=>j[0]+j[1]===this.lip)?1.4:.5)+(this.pre>.1||inp.hop?1.1+1.5*Math.max(.4,this.pre):0);this.pre=this.preT=0;this.lip=0}this.ps=fs;
+    const fs=this.s+cy*a;for(const l of TRAIL.lips)if(this.ps<l-.25&&fs>=l-.25&&e<2.6)this.lip=l;if(this.lip&&fs>this.lip+2.4)this.lip=0;if(this.lip&&(on||this.air<.12)&&sp>4){const up=Math.max(this.vy,sp*0.18),lipUp=TRAIL.gaps.some(j=>j[0]+j[1]===this.lip)?1.4:.5,hopUp=this.pre>.1||inp.hop?1.1+1.5*Math.max(.4,this.pre):0,add=lipUp+hopUp;let k=1;
+      if(!inp.ai){const j=[...TRAIL.jumps,...TRAIL.gaps].find(j=>j[0]+j[1]===this.lip),far=this.lip+j[3]+j[4]*.8,roll=Math.min(up,sp*(T.g(this.x+sy*.6,this.s+cy*.6)-T.g(this.x-sy*.6,this.s-cy*.6))/1.2);if(this.fly(up+add)>far){let lo=0;for(let i=0,hi=1;i<6;i++){const m=(lo+hi)/2;if(this.fly(lerp(roll,up+add,m))>far)hi=m;else lo=m}k=lo}
+        this.vy=lerp(roll,up+add,k)}else // the spring off the lip, or a hop just before it, never throws you past the down slope: at worst you roll off it
+      this.vy=up+lipUp+hopUp;this.pre=this.preT=0;this.lip=0}this.ps=fs;
     // low lips and the end of a rut throw you off your line
     if(wf.n>0&&v>5)for(const k of T.kicks){if(this.ks<k.s&&fs>=k.s&&fs<k.s+1){const fe=T.e(this.x+sy*a,fs);if(fe>k.lo&&fe<k.hi){this.vx+=cy*1.9*k.to;this.vs-=sy*1.9*k.to;this.yr+=1.5*k.to;this.vy+=.9;this.wob=1;this.hit=1;this.kicked=k.n}}}this.ks=fs;
     this.ax=F/B.m;this.ay=Lt/B.m;
@@ -59,14 +64,15 @@ class Sim{
       const hand=trick&&!this.fix,fw=hand?(inp.brake?1:0)-(inp.nose?1:0):0,sw=hand&&!fw?Math.sign(Math.abs(inp.steer)>.4?inp.steer:0):0,settle=(q,r)=>{const f=q/TAU,k=Math.floor(f),u=f-k,g=r>1?(u>.36?k+1:k):r<-1?(u<.64?k:k+1):Math.round(f);return clamp((g*TAU-q)*11,-10.5,10.5)};
       this.flr+=((fw?fw*8.4:this.aut!==null?clamp((this.aut-this.flip)*11,-this.rate,this.rate):settle(this.flip,this.flr))-this.flr)*Math.min(1,dt*13);this.spr+=((sw?sw*8.4:this.auS!==null?clamp((this.auS-this.spin)*11,-this.rate,this.rate):settle(this.spin,this.spr))-this.spr)*Math.min(1,dt*13);this.flip+=this.flr*dt;this.spin+=this.spr*dt;
       const pose=hand&&!fw&&!sw;this.tr=clamp(this.tr+(pose?dt*4.5:-dt*6),0,1);if(this.tr>.7)this.trT+=dt;
-      tq+=clamp((aim-this.pitch)*260,-140,140)-this.pr*38;const dy=Math.atan2(this.vx,Math.max(1,this.vs))-this.yaw;if(inp.ai)this.yr+=(dy*2.2+this.steer*(trick||this.auS!==null?0:1.0))*dt;else this.yr+=((clamp(dy,-.8,.8)+this.steer*(trick||this.auS!==null?0:.12))*30-this.yr*9.3)*dt} // in the air the bike lines up with where it is going, a touch towards the way you steer
+      tq+=clamp((aim-this.pitch)*260,-140,140)-this.pr*38;const dy=Math.atan2(this.vx,Math.max(1,this.vs))-this.yaw;if(inp.ai)this.yr+=(dy*2.2+this.steer*(trick||this.auS!==null?0:1.0))*dt;else{this.yr+=((clamp(dy,-.8,.8)+this.steer*(trick||this.auS!==null?0:.12))*30-this.yr*9.3)*dt;
+        if(!trick&&this.auS===null&&this.air>.12){const k=clamp(inp.steer,-1,1)*2*dt;this.vx+=cy*k;this.vs-=sy*k}}} // and body weight shifts it a little sideways, so a crooked take-off can still be saved // in the air the bike lines up with where it is going, a touch towards the way you steer
     else{this.high=this.want=this.wantS=this.fix=0;this.aut=this.auS=null;tq-=this.pr*130;const q=Math.exp(-dt*12);this.tr=Math.max(0,this.tr-dt*8);if(this.ground){this.flip*=q;this.spin*=q}this.flr=this.spr=0}
     this.pr=clamp(this.pr+tq/15.5*dt,-7,7);this.pitch+=this.pr*dt;
     this.x+=this.vx*dt;this.s+=this.vs*dt;this.y+=this.vy*dt;
     // leaning
     const rt=on?Math.atan2(gl,9.81)*1.02+this.steer*.06+(inp.ai?0:clamp(inp.steer,-1,1)-this.steer)*.14:this.steer*.28;this.roll+=(clamp(rt,-1.05,1.05)-this.roll)*Math.min(1,dt*(on?inp.ai?8:7:3.5)); // the lean starts just before the turn
     // air time and landing
-    const gsl=clamp((T.g(this.x+sy*.6,this.s+cy*.6)-T.g(this.x-sy*.6,this.s-cy*.6))/1.2,-1.25,1.25);if(on&&this.absorb>0){const q=Math.min(this.absorb,45*dt);this.vy+=q;this.absorb-=q}
+    const gsl=clamp((T.g(this.x+sy*.6,this.s+cy*.6)-T.g(this.x-sy*.6,this.s-cy*.6))/1.2,-1.25,1.25);if(on&&this.absorb>0){const into=inp.ai?1e9:v*gsl-this.vy,q=Math.min(this.absorb,45*dt,Math.max(0,into));this.vy+=q;this.absorb=into>0?this.absorb-q:0} // legs soak up the hit, they never throw the bike back up
     const was=this.ground;this.ground=on;if(!on){this.air+=dt;this.fall=this.vy}else{if(!was&&this.air>.16){this.airMax=this.air;this.td=Math.max(this.td||0,Math.min(.45,this.air*1.5));const rel=this.fall-v*gsl;this.landed=Math.max(.01,-rel);this.touch(-rel)}else if(!was){this.flip-=turnsOf(this.flip)*TAU;this.spin-=turnsOf(this.spin)*TAU}this.air=0}
     this.hit=Math.max(this.hit*Math.exp(-dt*7),clamp((Math.max(wf.c,wr.c)-.13)*8,0,1.4));
     this.rough=lerp(this.rough,on?clamp((Math.abs(wf.n-450)+Math.abs(wr.n-450))/2600,0,1)*Math.min(1,sp/4):0,.03);
@@ -87,9 +93,33 @@ class Sim{
     if(!isFinite(this.x+this.y+this.s+this.yaw+this.pitch))this.reset(this.safe||0)}
   // back on the ground: soften it, judge the trick, pay out
   touch(rel){const f=this.flip-turnsOf(this.flip)*TAU,q=this.spin-turnsOf(this.spin)*TAU,nf=turnsOf(this.flip),ns=turnsOf(this.spin);
-    if(rel>(this.ai?17:13)){this.fail('Too heavy a landing');return}if(rel>1.8)this.absorb=Math.min(6,(rel-1.8)*0.6);
+    if(rel>(this.ai?17:13)){this.fail(!this.ai&&TRAIL.gaps.some(j=>this.s>j[0]+j[1]-1&&this.s<j[0]+j[1]+j[3]+1.5)?'Missed the gap':'Too heavy a landing');return}if(rel>1.8)this.absorb=Math.min(6,(rel-1.8)*0.6);
+    if(!this.ai&&rel>6){const k=1-Math.min(.2,(rel-6)*.03);this.vx*=k;this.vs*=k} // a flat, heavy landing costs speed; a clean one down the slope keeps it
     this.flip=f;this.spin=q;if(Math.abs(f)>1.05){this.fail('Did not get the flip round');return}if(Math.abs(q)>1.05){this.fail('Landed sideways');return}
     let p=0;const n=[],x=k=>k>1?['','','Double ','Triple '][Math.min(3,k)]:'';if(nf){p+=500*Math.abs(nf)**1.4;n.push(x(Math.abs(nf))+(nf>0?'Backflip':'Frontflip'))}if(ns){p+=400*Math.abs(ns)**1.4;n.push(Math.abs(ns)*360+' spin')}if(this.trT>.18){p+=Math.min(600,this.trT*450);n.push('Superman')}
     if(!n.length&&this.air>.85){p+=this.air*120;n.push('Big air')}if(n.length){if(n.length>1)p*=1.5;const clean=Math.abs(f)<.3&&Math.abs(q)<.3&&rel<8;if(clean&&(nf||ns)){p*=1.25;n.push('clean landing')}if(this.tr>.6)this.wob=.8;p=Math.round(p/10)*10;this.style+=p;this.bst=Math.min(1,this.bst+p/1100);this.ev.push({k:'trick',n:n.join(' + '),p})}this.trT=0}
-  fail(w){if(!this.crash){this.crash=.0001;this.why=w;this.safe=T.past(this.s,this.safe)}}
+  fail(w){
+    if(this.crash)return;
+    this.crash=.0001;
+    this.why=w;
+    this.safe=T.past(this.s,this.safe);
+    if(!this.ai)this.recoveryPoint();
+  }
+  // The first fall or stall uses the normal checkpoint. Avoid repeating the
+  // same approach indefinitely when a rider gets stuck against a solid.
+  recoveryPoint(){
+    const previous=this.down;
+    this.down=this.s;
+    if(previous===undefined||Math.abs(this.s-previous)>=14)return;
+    let p=this.s+8;
+    for(const ramps of [TRAIL.jumps,TRAIL.gaps]){
+      for(const [start,run,,flat,landing] of ramps){
+        const lip=start+run,end=lip+flat+landing;
+        if(p<=start-12||p>=end)continue;
+        if(this.s<lip-1)return; // keep the run-up for jumps we haven't reached
+        p=end+2;
+      }
+    }
+    if(p>this.safe&&p<T.len-8)this.safe=T.past(p,p);
+  }
 }
