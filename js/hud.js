@@ -29,11 +29,17 @@ class Hud{
   tagZones(){
     const get=id=>document.getElementById(id),pop=get('pop'),show=pop.classList.contains('go');
     const key=[innerWidth,innerHeight,document.body.className,this.el.className,this.open,document.fonts.status,
-      get('bat').hidden,!!get('vs').textContent,get('gate').textContent,get('note').textContent,
+      get('bat').hidden,get('sp').textContent.length,!!get('vs').textContent,get('gate').textContent,get('note').textContent,
       get('hint').hidden?'':get('hint').textContent,show?pop.textContent:''].join('|');
     if(key===this.zoneKey)return this.zones;
     this.zoneKey=key;
     const zones=this.zones=[];
+    // Include the space between the clock, progress line and position.
+    const plate=getComputedStyle(get('hud'),'::before');
+    if(plate.content!=='none'&&plate.display!=='none'){
+      const left=parseFloat(plate.left),top=parseFloat(plate.top);
+      zones.push({left,top,right:left+parseFloat(plate.width),bottom:top+parseFloat(plate.height)})
+    }
     for(const el of document.querySelectorAll('#tm,#pos,#line,#bars,#speed,#cog,#vs,#gate,#hint,#note,#hd-board,#hd-map,#hd-key,#hd-big.on,#touch button,#watching')){
       const b=el.getBoundingClientRect();if(b.height&&b.width)zones.push(b)
     }
