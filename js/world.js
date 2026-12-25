@@ -263,7 +263,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c})*(.55-.45*(vec4(normal,0.)*vie
   const G_=(c,k,a)=>{(c.g[k]=c.g[k]||[]).push(...a)};
   // a hidden rock leans with the slope it sits in, so its underside never hangs in the air
   const lean=o=>{const n=T.normal(o.x,o.s,.6),k=T.g(o.x,o.s)-o.y;Q.setFromAxisAngle(new V3(0,1,0),o.rot).premultiply(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),new V3(...n).normalize()));return M4.compose(new V3(o.x-n[0]*k,o.y+k-n[1]*k,-o.s-n[2]*k),Q,new V3(o.z,o.z,o.z)).toArray()};
-  for(const o of T.stones){G_(cell(o.s),'r'+o.k,o.trap?lean(o):mtx(o.x,o.y,o.s,o.rot,o.z));if(Math.abs(T.e(o.x,o.s))>2.7&&o.z>.55)T.addSolid({x:o.x,s:o.s,r:o.rad*.55,y:o.y,h:o.t.h*o.z*.8,why:'Hit a rock'})}
+  for(const o of T.stones){G_(cell(o.s),'r'+o.k,o.trap?lean(o):mtx(o.x,o.y,o.s,o.rot,o.z));if(Math.abs(T.e(o.x,o.s))>2.7&&o.y+o.t.h*o.z-T.g(o.x,o.s)>BK.R)T.addSolid({x:o.x,s:o.s,r:o.rad*.55,y:o.y,h:o.t.h*o.z,why:'Hit a rock'})}
   const NQ=new THREE.Quaternion(),NV=new V3(),YV=new V3(0,1,0);
   const onSlope=(x,y,s,ry,z,n)=>{NQ.setFromUnitVectors(YV,NV.set(n[0],n[1],n[2]).normalize());Q.setFromAxisAngle(YV,ry).premultiply(NQ);return M4.compose(new V3(x,y,-s),Q,new V3(z,z,z)).toArray()},tilted=(x,s,ry,z,sink=0)=>onSlope(x,T.g(x,s)-sink,s,ry,z,T.normal(x,s,.5));
   const rnd=(l,r)=>r*l.length|0;
@@ -277,8 +277,8 @@ totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c})*(.55-.45*(vec4(normal,0.)*vie
     sc(430*U,1.35,20,1.9,(x,s,e)=>{if(fbm(x*.2+30,s*.2)<(e<2.6?.02:-.14))return;const k=rnd(grass,R());G_(c,'T'+k%3,tilted(x,s,R()*6.28,.7+R()*.8,.01))});
     sc(10*U,1.8,14,1.4,(x,s)=>G_(c,'n'+rnd(net,R()),tilted(x,s,R()*6.28,2.2+R()*1.6)));sc(U?16:5,1.6,16,1.4,(x,s)=>G_(c,'s'+rnd(shr,R()),tilted(x,s,R()*6.28,1+R()*.9)));
     sc(26*U,1.4,12,1.6,(x,s)=>G_(c,'w'+rnd(weed,R()),tilted(x,s,R()*6.28,.8+R()*.8)));sc(13,.9,16,1.3,(x,s,e)=>G_(c,'b'+rnd(br,R()),tilted(x,s,R()*6.28,e<2?.35:.7+R()*.7,-.01)));
-    sc(1.6+R(),5.4,34,1.2,(x,s,e)=>{const z=.35+R()*.6;G_(c,'B'+rnd(big,R()),tilted(x,s,R()*6.28,z,.30*z));T.addSolid({x,s,r:.95*z,y:T.g(x,s)-.3,h:1.2*z,why:'Hit a rock'})});
-    if(R()<.3)sc(1,5.2,13,1,(x,s)=>{const z=.5+R()*.6;G_(c,'o0',mtx(x,T.g(x,s)-.2*z,s,R()*6.28,z));T.addSolid({x,s,r:.65*z,y:T.g(x,s)-.3,h:z,why:'Hit a rock'})});
+    sc(1.6+R(),5.4,34,1.2,(x,s,e)=>{const z=.35+R()*.6;G_(c,'B'+rnd(big,R()),tilted(x,s,R()*6.28,z,.30*z));T.addRock({x,s,r:.95*z,y:T.g(x,s)-.3,h:1.2*z,why:'Hit a rock'})});
+    if(R()<.3)sc(1,5.2,13,1,(x,s)=>{const z=.5+R()*.6;G_(c,'o0',mtx(x,T.g(x,s)-.2*z,s,R()*6.28,z));T.addRock({x,s,r:.65*z,y:T.g(x,s)-.3,h:z,why:'Hit a rock'})});
     if(R()<.75)sc(1,4.6,20,1.2,(x,s)=>{const k=rnd(logs,R());G_(c,'l'+k,lying(logs[k].b,x,s,R()*6.28,1+R()*.9,.09))});if(R()<.4)sc(1,4.8,16,1,(x,s,e)=>{const z=.7+R()*.4;G_(c,'t0',tilted(x,s,R()*6.28,z,.08));T.addSolid({x,s,r:.35*z,y:T.g(x,s)-.1,h:.5,why:'Hit a stump'})})}
   groups=[['r',rocks],['B',big],['o',bo],['f',fern],['n',net],['s',shr],['w',weed],['b',br],['l',logs],['t',st]];RNG={r:70,B:95,o:95,f:12,n:36,s:40,w:26,b:40,l:80,t:80}}
   // canyon dressing: boulders, sagebrush and junipers, in canyon.js

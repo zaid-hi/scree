@@ -2,7 +2,7 @@
 // Where they are is in MAPS (track.js). They wait for the rider on this computer, do the same thing every time,
 // and finish moving with one side of the trail clear. Anything solid is moved through T.solids, so Sim handles the crash.
 const KIT=[ // traps you can place yourself
-  {k:'rock',n:'Hidden rock',t:'Half buried, on the line you drop it'},{k:'log',n:'Rolling log',t:'Rolls in and stops where you drop it'},{k:'boulder',n:TRAIL.snow?'Giant snowball':'Boulder',t:'Rolls right across the trail'},
+  {k:'rock',n:'Hidden rock',t:'A bump that slows riders down'},{k:'log',n:'Rolling log',t:'Rolls in and stops where you drop it'},{k:'boulder',n:TRAIL.snow?'Giant snowball':'Boulder',t:'Rolls right across the trail'},
   {k:'branch',n:'Whip branch',t:'Swings out from the side you pick'},{k:'fall',n:'Loose stones',t:'Tumble in from the side you pick'}];
 // type number, metres down, metres across -> a trap
 const kitTrap=(i,s,e,own,name)=>{const K=KIT[i]||KIT[0],d=e<0?-1:1,w=name+(name==='Your own'?' ':"'s ")+K.n.toLowerCase();return{k:K.k,i,s,e:clamp(e,-1.35,1.35),side:d,from:K.k==='log'?-d:d,own,why:w,got:w}};
@@ -13,7 +13,7 @@ class Traps{
     // a ball: where it starts (metres across, metres down), how big, and its own clock offset
     const ball=(s,e,r,why)=>{const x=T.atE(s,e);return{s0:s,e0:e,s,e,x,y:0,vy:0,r,why,rx:0,rz:0,o:why?S(x,s,r*.82,r*1.55,why):null}};
     const p={q,t:-1,b:[]};
-      if(q.k==='rock'){p.b=[ball(q.s,q.e,.46,q.why)];Object.assign(p.b[0].o,{r:.27,h:.33})}
+      if(q.k==='rock'){p.b=[ball(q.s,q.e,.46)];p.lift=T.rockBump(p.b[0].x,q.s,.48,.19)}
       if(q.k==='log'){p.b=[ball(q.s,q.from*3.1,.19)];p.o=[-.62,-.2,.2,.62].map(d=>Object.assign(S(p.b[0].x,q.s+d,.17,.34,q.why),{d}))}
       if(q.k==='boulder')p.b=[ball(q.s,q.from*5.2,.62,q.why),ball(q.s-1.2,q.from*4.8,.32,q.got?q.why:'Little ones count too')];
       if(q.k==='chase')p.b=[ball(q.s,4.7,.66,q.why)];
@@ -22,10 +22,10 @@ class Traps{
       if(q.k==='branch'){p.a=1.35;p.av=0;p.x=T.atE(q.s,q.side*3);p.len=2.75}this.l.push(p);return p}
   // traps added by riders. now: starts moving straight away
   add(q,now){const p=this.make(q);p.extra=1;this.ready(p);if(now)p.t=0;if(this.one){this.one(p);this.draw(p,true)}const d=q.side,b=q.k==='boulder'||q.k==='fall'?1.5*q.from:q.e;T.extra.push(p.hot={p,a:q.s,lo:q.k==='branch'?(d>0?.1:-3):b-.95,hi:q.k==='branch'?(d>0?3:-.1):b+.95});return p}
-  drop(p){const i=this.l.indexOf(p);if(i<0)return;this.l.splice(i,1);T.extra=T.extra.filter(h=>h!==p.hot);for(const o of[...p.b.map(b=>b.o),...(p.o||[])])if(o){const l=T.solids.get(Math.floor(o.s/6)),k=l?l.indexOf(o):-1;if(k>=0)l.splice(k,1)}for(const m of p.m||[]){this.scene.remove(m);m.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()})}}
+  drop(p){const i=this.l.indexOf(p);if(i<0)return;this.l.splice(i,1);if(p.lift)p.lift();T.extra=T.extra.filter(h=>h!==p.hot);for(const o of[...p.b.map(b=>b.o),...(p.o||[])])if(o){const l=T.solids.get(Math.floor(o.s/6)),k=l?l.indexOf(o):-1;if(k>=0)l.splice(k,1)}for(const m of p.m||[]){this.scene.remove(m);m.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()})}}
   clear(){for(const p of this.l.filter(p=>p.extra))this.drop(p)}
   reset(){for(const p of this.l)this.ready(p)}
-  ready(p){{p.t=-1;p.said=0;p.stuck=null;p.a=1.35;p.av=0;for(const b of p.b)Object.assign(b,{s:b.s0,e:b.e0,vy:0,ev:0,sv:0,rx:0,rz:0,y:T.g(T.atE(b.s0,b.e0),b.s0)+(p.q.k==='rock'?.27-b.r*.9:b.r*.8)});this.sync(p,0);if(p.q.k==='rock')p.b[0].o.y=T.g(p.b[0].x,p.b[0].s)-.1}}
+  ready(p){{p.t=-1;p.said=0;p.stuck=null;p.a=1.35;p.av=0;for(const b of p.b)Object.assign(b,{s:b.s0,e:b.e0,vy:0,ev:0,sv:0,rx:0,rz:0,y:T.g(T.atE(b.s0,b.e0),b.s0)+(p.q.k==='rock'?.19-b.r*.9:b.r*.8)});this.sync(p,0)}}
   // copy positions to the solid things, and work out how fast they moved so a boulder can hit you rather than the other way round
   sync(p,dt){for(const b of p.b){const x=T.atE(b.s,b.e);b.vx=dt?(x-b.x)/dt:0;b.vs=dt?(b.s-b.ps)/dt:0;b.x=x;b.ps=b.s;if(b.o)this.move(b.o,b.x,b.s,b)}
     if(p.o){const b=p.b[0],a=T.ang(b.s)+p.q.from*.4,c=Math.cos(a),n=Math.sin(a);for(const o of p.o)this.move(o,b.x+n*o.d,b.s+c*o.d,b)}}
@@ -33,7 +33,7 @@ class Traps{
   // drop, bounce and roll over the real ground
   roll(b,e,s,dt){const g=T.g(T.atE(s,e),s)+b.r*.9;b.vy-=9.8*dt;b.y+=b.vy*dt;if(b.y<g){b.vy=b.vy<-1.6?-b.vy*.32:Math.max(0,(g-b.y)/dt*.12);b.y=g}b.rz-=(e-b.e)/b.r;b.rx-=(s-b.s)/b.r;b.e=e;b.s=s}
   // soft hits knock you about but do not knock you off
-  soft(m,o){const k=this.sims.get(m)||0;if(m.clock<k&&k-m.clock<2)return false;this.sims.set(m,m.clock+1.5);if(o.own!==undefined)m.last={by:o.own,t:2.6,trap:1};const c=Math.cos(m.yaw),n=Math.sin(m.yaw);m.vx*=o.slow||1;m.vs*=o.slow||1;m.vx+=c*(o.side||0);m.vs-=n*(o.side||0);m.vy+=o.up||0;m.wob=1;m.hit=1;return true}
+  soft(m,o){const k=this.sims.get(m)||0;if(m.clock<k&&k-m.clock<2)return false;this.sims.set(m,m.clock+1.5);if(o.own!==undefined)m.last={by:o.own,t:2.6,trap:1};const c=Math.cos(m.yaw),n=Math.sin(m.yaw);m.vx*=o.slow||1;m.vs*=o.slow||1;m.vx+=c*(o.side||0);m.vs-=n*(o.side||0);m.vy+=o.up||0;m.wob=Math.max(m.wob,o.wob??1);m.hit=Math.max(m.hit,o.hit??1);return true}
   // sims: riders worked out on this computer. me: the one that sets traps off. Gives back what happened: k = sound, n = words, me = it happened to you
   tick(dt,sims,me){const ev=[];if(!me||!(dt>0))return ev;
     for(const m of sims)if(m.kicked){if(m===me)ev.push({k:'knock',n:m.kicked,me:1,v:1});m.kicked=''}
@@ -53,7 +53,7 @@ class Traps{
     const gap=me.s-b.s,want=t<.75?0:off||me.crash||gap<0?12:gap>5?Math.min(15,me.v+(gap-5)*.9):me.v>8.4?me.v-.4:9.5;b.sv=lerp(b.sv,want,1-Math.exp(-dt*(want?3:9)));if(off)b.ev=lerp(b.ev,8,1-Math.exp(-dt*3));else b.ev=clamp((Math.sin(b.s*.22)*.35-b.e)*2.6,-5,5)*smooth((t-.55)/.7);
     this.roll(b,b.e+b.ev*dt,b.s+b.sv*dt,dt);if(!p.said&&t>1.1&&!me.crash&&me.s>b.s+1){p.said=1;ev.push({k:'rumble',n:'Do not look back',v:1})}}
   do_fall(p,t,dt,sims,me,ev){for(const b of p.b){const u=clamp((t-b.d)/1.05,0,1);this.roll(b,lerp(b.e0,b.to,u*(1.7-.7*u)),b.s,dt);
-      for(const m of sims)if(!m.crash&&m.ground&&m.v>3)for(const w of[.6,-.6])if(Math.hypot(m.x+Math.sin(m.yaw)*w-b.x,m.s+Math.cos(m.yaw)*w-b.s)<b.r+.2&&this.soft(m,{up:1.3,side:(Math.sign(T.e(m.x,m.s)-b.e)||1)*1.1,slow:.93,own:p.q.own})){if(m===me)ev.push({k:'knock',n:'Rocks have feelings too',me:1,v:.7});break}}}
+      for(const m of sims)if(!m.crash&&m.ground&&m.v>3)for(const w of[.6,-.6])if(Math.hypot(m.x+Math.sin(m.yaw)*w-b.x,m.s+Math.cos(m.yaw)*w-b.s)<b.r+.2&&this.soft(m,{up:b.r*4,slow:.97,wob:0,hit:.4,own:p.q.own})){if(m===me)ev.push({k:'knock',n:'Rocks have feelings too',me:1,v:.7});break}}}
   do_weed(p,t,dt,sims,me,ev){const b=p.b[0],f=p.q.from,m0=p.stuck;
     if(m0){if(m0.crash||t>p.free){p.stuck=null;p.gone=t;b.vy=2.5}else{const c=Math.cos(m0.yaw),n=Math.sin(m0.yaw);b.s=m0.s+c*.55;b.e=T.e(m0.x+n*.55,m0.s+c*.55);b.y=m0.y+1.25;b.rx-=dt*3;return}}
     // drifts in, dithers on the right hand side of the trail, then blows away

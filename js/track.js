@@ -92,7 +92,7 @@ const T=(()=>{
   const Rt=rng(905),atE=(s,e)=>T.cx(s)+e/Math.cos(T.ang(s));T.atE=atE;
   T.kicks=[];T.hot=[]; // kicks: low lips that throw you sideways. hot: from, to, and the part of the trail that is blocked
   for(const q of D.traps){const d=q.side||0;let lo=q.e-.75,hi=q.e+.75;
-    if(q.k==='lip'){lo=d>0?.35:-2.3;hi=d>0?2.3:-.35;T.kicks.push({s:q.s,lo,hi,to:d,n:q.n});if(!D.desert){root(q.s-.35,atE(q.s-.35,d*2.35),2.4,.125,(d>0?Math.PI:0)-d*.28,Rt);root(q.s-.1,atE(q.s-.1,d*2.5),1.3,.06,(d>0?Math.PI:0)-d*.7,Rt)}}
+    if(q.k==='lip'){lo=d>0?.35:-2.3;hi=d>0?2.3:-.35;if(!D.desert){T.kicks.push({s:q.s,lo,hi,to:d,n:q.n});root(q.s-.35,atE(q.s-.35,d*2.35),2.4,.125,(d>0?Math.PI:0)-d*.28,Rt);root(q.s-.1,atE(q.s-.1,d*2.5),1.3,.06,(d>0?Math.PI:0)-d*.7,Rt)}}
     if(q.k==='rut'){lo=Math.min(q.e,q.e2)-.4;hi=Math.max(q.e,q.e2)+.4;T.kicks.push({s:q.to,lo:q.e2-.35,hi:q.e2+.35,to:Math.sign(q.e2),n:q.n})}
     if(q.k==='branch'){lo=d>0?.1:-3;hi=d>0?3:-.1}if(q.k==='boulder'||q.k==='fall'){lo=1.5*q.from-.95;hi=lo+1.9}if(q.k==='weed'){lo=.55*q.from-1.05;hi=lo+2.1}if(q.k==='chase'){lo=hi=9}
     T.hot.push({a:q.s,b:q.to||q.s,lo,hi})}
@@ -114,18 +114,33 @@ const T=(()=>{
     for(let s=20;s<D.len+20;s+=.8+R()*1.6){if(D.gaps.some(j=>s>j[0]-1&&s<j[0]+36))continue;const sd=R()<.5?-1:1,z=.1+R()*.42*(R()<.3?2:1);add(s,T.cx(s)+sd*(2.0+R()*2.2+z),R()*types.length|0,z,.35)}
     // rock step under the drop
     for(let q=-2.2;q<=2.2;q+=.55)add(D.drop[0]+.55+R()*.25,T.cx(D.drop[0])+q,R()*types.length|0,.5+R()*.12,.95);
-    // half buried rocks: the tallest shapes, sunk until about a foot shows. Solid, but low enough to hop
+    // Half buried rocks stick up less than a wheel radius. The tyres climb them.
     const by=types.map((t,i)=>i).sort((a,b)=>types[b].h/types[b].r-types[a].h/types[a].r);
     const rock=(s,e,r,out,k)=>{const t=types[by[k%Math.min(3,by.length)]],z=Math.max(r/t.r,(out+.06)/t.h),x=atE(s,e),rot=Rt()*6.283;return{k:by[k%Math.min(3,by.length)],s,x,z,rot,y:T.g(x,s)-t.h*z+out,rad:t.r*z,c:Math.cos(rot),n:Math.sin(rot),t}};let n=0;
-    for(const q of D.traps){if(q.k==='rock'){const o=rock(q.s,q.e,.45,.27,n++);o.trap=1;T.stones.push(o);T.addSolid({x:o.x,s:o.s,r:.27,y:T.g(o.x,o.s)-.1,h:.33,why:q.why})}
+    for(const q of D.traps){if(q.k==='rock'){const o=rock(q.s,q.e,.45,.17,n++);o.trap=1;o.base=T.g(o.x,o.s);T.addStone(o)}
       // the only clue to a rut: washed out pebbles along its edges
       if(q.k==='rut')for(let s=q.s+.8;s<q.to+.4;s+=.55+Rt()*.5){const t=(s-q.s)/(q.to-q.s),e=lerp(q.e,q.e2,t*t)+(Rt()<.5?-1:1)*(.26+Rt()*.14);T.addStone(rock(s,e,.05+Rt()*.05,.035+Rt()*.03,n++))}
       if(q.k==='lip'&&D.desert)for(let e=.5;e<2.2;e+=.42)T.addStone(rock(q.s+Rt()*.12+e*.12,q.side*e,.36,.11,n++))}};
+  // Round the face of low rocks without a scanned tyre surface. A removable
+  // entry lets a rider pick up a placed rock without leaving an invisible bump.
+  T.rockBump=(x,s,r,h)=>{
+    const q={t:2,x,s,r,h};put(s,r,q);
+    return ()=>{for(let b=Math.floor((s-r)/2);b<=Math.floor((s+r)/2);b++){
+      const a=bk.get(b),i=a.indexOf(q);if(i>=0)a.splice(i,1)
+    }}
+  };
   T.bump=(x,s)=>{const l=bk.get(Math.floor(s/2));if(!l)return 0;let m=0;for(const q of l){
       if(q.t===0){const{A,B}=q,dx=B.x-A.x,dz=B.s-A.s,t=clamp(((x-A.x)*dx+(s-A.s)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(x-A.x-dx*t,s-A.s-dz*t),r=lerp(A.r,B.r,t);if(d<r*1.35)m=Math.max(m,r*1.25*Math.cos(d/r/1.35*1.5708))}
-      else{const o=q.o,dx=x-o.x,dz=-(s-o.s);if(dx*dx+dz*dz>o.rad*o.rad)continue;const u=(dx*o.c-dz*o.n)/o.z,v=(dx*o.n+dz*o.c)/o.z,h=o.t.top(u,v);if(h>0)m=Math.max(m,o.y+h*o.z-T.g(x,s))}}return m};
+      else if(q.t===2){const d=((x-q.x)**2+(s-q.s)**2)/(q.r*q.r);if(d<1)m=Math.max(m,q.h*(1-d)*(1-d))}
+      else{const o=q.o,dx=x-o.x,dz=-(s-o.s);if(dx*dx+dz*dz>o.rad*o.rad)continue;const u=(dx*o.c-dz*o.n)/o.z,v=(dx*o.n+dz*o.c)/o.z,h=o.t.top(u,v);if(h>0)m=Math.max(m,o.y+h*o.z-(o.base??T.g(x,s)))}}return m};
   T.h=(x,s)=>T.g(x,s)+T.bump(x,s);
   // solid things you can hit
   T.solids=new Map();T.addSolid=o=>{const b=Math.floor(o.s/6);if(!T.solids.has(b))T.solids.set(b,[]);T.solids.get(b).push(o)};
+  // Only rock above the axle can stop a wheel. Use exposed height, not model scale.
+  T.addRock=o=>{
+    const h=o.y+o.h-T.g(o.x,o.s);
+    if(h>BK.R)T.addSolid(o);
+    else if(h>0)T.rockBump(o.x,o.s,Math.max(o.r,h*2),Math.min(h,.21))
+  };
   T.near=(s,f)=>{const b=Math.floor(s/6);for(let k=b-1;k<=b+1;k++){const l=T.solids.get(k);if(l)for(const o of l)f(o)}};
   return T})();

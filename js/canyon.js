@@ -111,7 +111,7 @@ const CANYON=(()=>{
     for(let i=0;i<nc;i++){const c=W.cells[i],a=c0+i*CELL,sc=(n,lo,hi,p,fn)=>{for(let q=0;q<n;q++){if(q>n-1&&R()>n-q)break;const s=a+R()*CELL,sd=R()<.5?-1:1,e=lo+Math.pow(R(),p)*(hi-lo),x=T.cx(s)+sd*e/Math.cos(T.ang(s));if(!gap(s))fn(x,s,e)}};
       sc(2.4,5,55,1.3,(x,s,e)=>{if(flat(x,s)<.72)return;const k=rnd(bo,R()),z=(.45+R()*.9)*(k===2?1.6:1)*(e>16?1.7:1),ry=R()*6.28,rx=(R()-.5)*.3,rz=(R()-.5)*.3,n=T.normal(x,s,.9),tx=rx+Math.asin(clamp(n[2],-1,1))*.8,tz=rz-Math.asin(clamp(n[0],-1,1))*.8;
         // drawn sunk into the ground and leaning with it, so no open underside shows on a slope
-        G_(c,'o'+k,mtx(x,T.g(x,s)-seat(bo[k],x,s,ry,z,tx,tz,n),s,ry,z,z,tx,tz));if(e<20)T.addSolid({x,s,r:[.85,1.05,.5][k]*z,y:T.g(x,s)-.3,h:[.8,1.7,.5][k]*z,why:'Hit a boulder'})});
+        G_(c,'o'+k,mtx(x,T.g(x,s)-seat(bo[k],x,s,ry,z,tx,tz,n),s,ry,z,z,tx,tz));if(e<20)T.addRock({x,s,r:[.85,1.05,.5][k]*z,y:T.g(x,s)-.3,h:[.8,1.7,.5][k]*z,why:'Hit a boulder'})});
       sc(26,2.3,50,1.5,(x,s)=>{if(flat(x,s)<.75||fbm(x*.1+3,s*.1)<-.15)return;const k=rnd(bush,R()),ry=R()*6.28,z=.6+R()*.9;if(free(x,s))G_(c,'u'+k,tilted(x,s,ry,z*1.05,.02))});
       sc(1.7,4.6,48,1.2,(x,s,e)=>{if(flat(x,s)<.8)return;const k=R()<.5?0:1,z=k?1.7+R()*1.4:1.3+R()*.9;G_(c,'q'+k,mtx(x,T.g(x,s)-.08,s,R()*6.28,z,z,(R()-.5)*.1,(R()-.5)*.1));if(e<20)T.addSolid({x,s,r:.13*z,y:T.g(x,s),h:1.5*z,why:'Hit a tree'})});
       sc(.55,17,58,1,()=>{R();R();R()}); // loose pieces of cliff used to stand here, and some hung in the air
