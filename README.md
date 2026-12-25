@@ -30,6 +30,8 @@ No build step. Open `index.html`.
 ## Credits
 
 - Ground, trees, plants, rocks, bat and skies: Poly Haven (CC0)
+- Far mountains in Fir Forest and Snow Peak: drawn from real heights around Leogang (Austria) and Mont Blanc (France), from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) by Mapzen. Austria terrain data (c) offene Daten Oesterreichs, Digitales Gelaendemodell (DGM) Oesterreich. Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers. Global SRTM terrain data courtesy of the U.S. Geological Survey
+- Far cliffs in Red Canyon: drawn from real heights around White Rim, Utah, from Terrain Tiles on AWS by Mapzen. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
 - Rider: Microsoft Rocketbox (MIT), changed
 - Bike: "Afterburner Downhill Mountainbike" by Matt Nugent (CC BY 4.0), changed. https://sketchfab.com/3d-models/e3cd36c670cd4d19ab630a8468906667
 - Helmet: "Dirtbike helmet" by moto man 135 (CC BY 4.0), changed. https://sketchfab.com/3d-models/b9257d77a8ba437b8e4aa2cc1e7eb51e

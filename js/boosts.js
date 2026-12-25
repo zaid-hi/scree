@@ -20,7 +20,7 @@ const canSpots=()=>{const R=rng(733),L=[],D=TRAIL;
   return L.sort((p,q)=>p.s-q.s)};
 
 // ---- how they look: brushed metal, a printed band, a brass valve on the big one
-function canModel(big){const H=big?.82:.5,r=big?.142:.124,W=512,h=512,R=rng(big?52:51),mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=h;return[c,c.getContext('2d')]},[cc,g]=mk(),[co,o]=mk();
+function canModel(big){const H=big?.60:.36,r=big?.104:.088,W=512,h=512,R=rng(big?52:51),mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=h;return[c,c.getContext('2d')]},[cc,g]=mk(),[co,o]=mk();
   const body=big?'#0f3470':'#c3c6c8',Y=v=>h*(1-v); // v: 0 at the bottom, 1 at the top
   g.fillStyle=body;g.fillRect(0,0,W,h);o.fillStyle=big?'rgb(0,95,120)':'rgb(0,84,255)';o.fillRect(0,0,W,h); // green = how rough, blue = how much metal
   for(let i=0;i<(big?70:360);i++){const y=R()*h,a=R();g.fillStyle=a<.5?`rgba(255,255,255,${.03+R()*.05})`:`rgba(20,24,30,${.03+R()*.05})`;g.fillRect(0,y,W,.6+R()*1.2);o.fillStyle=`rgba(0,${a<.5?60:135},${big?120:255},.35)`;o.fillRect(0,y,W,.6+R()*1.6)}
@@ -46,7 +46,10 @@ class Boosts{
     // (far cans are also drawn a little bigger than they are, or they would only be a few pixels)
     // the sun catching the metal as it turns. Only from further off, so it is a glint and not a glow
     const glint=big=>{const m=new THREE.SpriteMaterial({map:soft,color:new THREE.Color(...(big?[2.6,3.2,4.4]:[4.6,3.2,1.9])),transparent:true,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});return new THREE.Sprite(m)};
-    this.l=canSpots().map((c,i)=>{const m=kinds[c.big?1:0].clone(),f=glint(c.big);m.position.set(c.x,c.y,-c.s);m.visible=f.visible=false;scene.add(m,f);return{...c,i,m,f,on:true,at:0}});T.cans=this.l;
+    // a soft shadow on the ground right under each one, so it is clear where it hangs
+    const flat=new THREE.PlaneGeometry(.62,.62);flat.rotateX(-Math.PI/2);const under=new THREE.MeshBasicMaterial({map:soft,color:0,transparent:true,opacity:.62,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
+    this.l=canSpots().map((c,i)=>{const m=kinds[c.big?1:0].clone(),f=glint(c.big);m.position.set(c.x,c.y,-c.s);m.visible=f.visible=false;
+      const n=T.normal(c.x,c.s,.4),b=new THREE.Mesh(flat,under);b.position.set(c.x+n[0]*.02,T.g(c.x,c.s)+.02,-c.s+n[2]*.02);b.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...n).normalize());b.visible=false;scene.add(m,f,b);return{...c,i,m,f,b,on:true,at:0}});T.cans=this.l;
     // a short puff of vapour
     const G=new THREE.BufferGeometry(),n=this.n=28;G.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));G.setAttribute('p',new THREE.BufferAttribute(new Float32Array(n*2),2));this.puffs=new THREE.Points(G,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{m:{value:soft},c:{value:new THREE.Color(...(TRAIL.snow?[.62,.68,.78]:TRAIL.desert?[.95,.9,.85]:[.55,.58,.58]))}},
       vertexShader:'attribute vec2 p;varying float a;void main(){vec4 q=modelViewMatrix*vec4(position,1.);a=p.y*smoothstep(.8,2.2,-q.z);gl_Position=projectionMatrix*q;gl_PointSize=min(260.,p.x*projectionMatrix[1][1]*420./max(.3,-q.z));}',
@@ -55,8 +58,8 @@ class Boosts{
   puff(p,m){for(let i=0;i<(p.big?28:18);i++){const a=Math.random()*6.283,v=.6+Math.random()*1.5;this.P[i]={x:p.x,y:p.y,z:-p.s,vx:m.vx*.55+Math.cos(a)*v,vy:.3+Math.random()*1.1,vz:-m.vs*.55+Math.sin(a)*v,t:0,l:.28+Math.random()*.3,k:p.big?.2:.15}}}
   // racers: everyone worked out on this computer. got(racer, 'small' or 'big')
   tick(t,racers,got){const dt=clamp(t-this.t,0,.05);this.t=t;
-    for(const p of this.l){if(!p.on&&t>=p.at)p.on=true;const d=Math.hypot(p.x-this.eye.x,-p.s-this.eye.z),v=p.on&&d<95;p.m.visible=v;p.f.visible=v&&d>7;
-      if(v){const y=p.y+Math.sin(t*1.7+p.i)*.05,a=t*1.1+p.i*1.7,k=smooth((d-7)/18)*(1-smooth((d-70)/25)),b=.5+.5*Math.sin(t*2.2+p.i)**3;p.m.position.y=y;p.m.rotation.set(.22,a,0);p.f.position.set(p.x,y+.06,-p.s);p.m.scale.setScalar(1+smooth((d-10)/32)*1.1);p.f.scale.setScalar((p.big?1:.85)*(.4+d/34));p.f.material.opacity=k*b*(TRAIL.snow?.7:.42);const near=d<34;if(p.near!==near){p.near=near;p.m.traverse(o=>{o.castShadow=near})}}
+    for(const p of this.l){if(!p.on&&t>=p.at)p.on=true;const d=Math.hypot(p.x-this.eye.x,-p.s-this.eye.z),v=p.on&&d<95;p.m.visible=v;p.f.visible=v&&d>7;p.b.visible=v&&d<45;
+      if(v){const y=p.y+Math.sin(t*1.7+p.i)*.05,a=t*1.1+p.i*1.7,k=smooth((d-7)/18)*(1-smooth((d-70)/25)),b=.5+.5*Math.sin(t*2.2+p.i)**3;p.m.position.y=y;p.m.rotation.set(.22,a,0);p.f.position.set(p.x,y+.06,-p.s);p.m.scale.setScalar((p.big?.6:.8)*(1+smooth((d-6)/30)*1.5));p.f.scale.setScalar((p.big?1:.85)*(.4+d/34));p.f.material.opacity=k*b*(TRAIL.snow?.7:.42);const near=d<34;if(p.near!==near){p.near=near;p.m.traverse(o=>{o.castShadow=near})}}
       if(p.on)for(const r of racers){const m=r.sim;if(m.crash||Math.abs(m.s-p.s)>1.4||Math.abs(m.x-p.x)>(p.big?.95:1.15)||(p.air?Math.abs(m.y+.85-p.y)>.95:m.y>p.y+.6))continue;
         const had=m.bst;m.bst=p.big?1:Math.min(1,had+CAN.small);if(r instanceof Cpu)r.fuel=(r.fuel||0)+m.bst-had;else if(p.big)r.free=CAN.burst;p.on=false;p.at=t+CAN.back;if(d<60)this.puff(p,m);got(r,p.big?'big':'small');break}}
     // the free push from a big one: starts once the wheels are down, and Shift costs nothing while it lasts
