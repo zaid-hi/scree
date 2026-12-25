@@ -12,7 +12,7 @@ class Sim{
   wheel(x,s,sy,cy){const R=BK.R;let m=-1e9;for(let k=-3;k<=3;k++){const d=k*.085,h=T.h(x+sy*d,s+cy*d)-(R-Math.sqrt(R*R-d*d));if(h>m)m=h}return m}
   step(dt,inp){this.ai=inp.ai;
     const B=BK,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw);let v=this.vx*sy+this.vs*cy,vl=this.vx*cy-this.vs*sy;
-    const sp=Math.hypot(this.vx,this.vs);this.shield=Math.max(0,this.shield-dt);this.wob=Math.max(0,this.wob-dt*1.5);this.clock=(this.clock||0)+dt;this.hurtT=(this.hurtT||0)-dt;if(this.hurtT<0)this.hp=Math.min(100,this.hp+dt*11);if(this.last&&(this.last.t-=dt)<0)this.last=null;const lev=this.bp||0,sq=inp.brake&&!(inp.trick&&!this.ground);this.bp=sq?Math.min(1,lev+dt*(lev<.45?9:3.2)):Math.max(0,lev-dt*9);this.held=sq&&this.ground&&this.bp>=1?(this.held||0)+dt:0;this.wobT+=dt;this.steer+=(clamp(inp.steer+Math.sin(this.wobT*13)*this.wob*.5,-1.35,1.35)-this.steer)*Math.min(1,dt*(inp.steer?9:11));
+    const sp=Math.hypot(this.vx,this.vs);this.shield=Math.max(0,this.shield-dt);this.wob=Math.max(0,this.wob-dt*1.5);this.clock=(this.clock||0)+dt;this.hurtT=(this.hurtT||0)-dt;if(this.hurtT<0)this.hp=Math.min(100,this.hp+dt*11);if(this.last&&(this.last.t-=dt)<0)this.last=null;const lev=this.bp||0,sq=inp.brake&&!(inp.trick&&!this.ground);this.bp=sq?Math.min(1,lev+dt*(lev<.45?9:3.2)):Math.max(0,lev-dt*9);this.held=sq&&this.ground&&this.bp>=1?(this.held||0)+dt:0;this.wobT+=dt;this.steer+=(clamp(inp.steer+Math.sin(this.wobT*13)*this.wob*.5,-1.35,1.35)-this.steer)*Math.min(1,dt*(inp.steer?inp.ai?9:lerp(9,5.2,smooth((sp-8)/7)):11)); // at speed the bars come round more gently, so a tap is a nudge
     const cp=Math.cos(this.pitch),sp_=Math.sin(this.pitch),leanT=inp.brake?-.09:this.ground?0:0;this.lean+=(leanT-this.lean)*dt*6;
     const a=B.a-this.lean,b=B.b+this.lean,W=[];let up=0,F=0,Lt=0,tq=0,yt=0,gl=0;
     for(const f of[1,0]){const o=(f?a:-b)*cp,wx=this.x+sy*o,ws=this.s+cy*o,h=this.wheel(wx,ws,sy,cy),c=h-(this.y+(f?a:-b)*sp_),pc=f?this.cf:this.cr,cv=pc<=0&&c>0?clamp(-this.vy+(f?-a:b)*this.pr*cp,-5,5):clamp((c-pc)/dt,-5,5);
@@ -90,5 +90,5 @@ class Sim{
     this.flip=f;this.spin=q;if(Math.abs(f)>1.05){this.fail('Did not get the flip round');return}if(Math.abs(q)>1.05){this.fail('Landed sideways');return}
     let p=0;const n=[],x=k=>k>1?['','','Double ','Triple '][Math.min(3,k)]:'';if(nf){p+=500*Math.abs(nf)**1.4;n.push(x(Math.abs(nf))+(nf>0?'Backflip':'Frontflip'))}if(ns){p+=400*Math.abs(ns)**1.4;n.push(Math.abs(ns)*360+' spin')}if(this.trT>.18){p+=Math.min(600,this.trT*450);n.push('Superman')}
     if(!n.length&&this.air>.85){p+=this.air*120;n.push('Big air')}if(n.length){if(n.length>1)p*=1.5;const clean=Math.abs(f)<.3&&Math.abs(q)<.3&&rel<8;if(clean&&(nf||ns)){p*=1.25;n.push('clean landing')}if(this.tr>.6)this.wob=.8;p=Math.round(p/10)*10;this.style+=p;this.bst=Math.min(1,this.bst+p/1100);this.ev.push({k:'trick',n:n.join(' + '),p})}this.trT=0}
-  fail(w){if(!this.crash){this.crash=.0001;this.why=w}}
+  fail(w){if(!this.crash){this.crash=.0001;this.why=w;this.safe=T.past(this.s,this.safe)}}
 }

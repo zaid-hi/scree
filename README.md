@@ -8,7 +8,7 @@ A realistic downhill mountain bike game that runs in the browser. Three trails (
 - **Watch:** after you finish, the left and right arrows switch between the riders still on the hill.
 - **Your own trap:** "Place a trap" on the start screen, in a room or on the results screen. Drag it onto the small map or the trail. Nobody else sees where it is.
 - **Knockout:** the last rider at each checkpoint is out. The last two race to the line. Once you are out or finished, 1, 2 and 3 drop a trap in front of whoever you are watching.
-- **Replays:** "Best crash" and "Best hit" on the results screen. They can be saved as a video.
+- **Replays:** "Best crash" and "Best hit" on the results screen.
 - **H** rings your bell.
 - **Boost cans:** small ones on the trail add some boost, the big blue ones fill it.
 - **Who is where:** a live scoreboard with the gaps, and a small map. Hold Tab for the big map, V keeps it open. On a phone, tap the small map.
@@ -52,6 +52,7 @@ Real recordings, cut, filtered and packed in `data/snd*.js`. PDM is the Public D
 | swing | "Sword Whooshes" | USC | https://archive.org/details/Red_Library_Weapons_Swords | CC0 |
 | boost | "Tent or Tarp Whoosh" | USC | https://archive.org/details/Red_Library_Foley_Props_3 | CC0 |
 | whip | "Whip whoosh" | USC / Sunset Editorial | https://archive.org/details/SSE_Library_WEAPONS | CC0 |
+| bike clatter clat | "Metal objects hitting and fall" | USC / Sunset Editorial | https://archive.org/details/SSE_Library_METAL | CC0 |
 | rumble | "Rocks falling" | USC / Sunset Editorial | https://archive.org/details/SSE_Library_NATURAL_DISASTER | CC0 |
 | knock | "Heavy stone falling onto stone" | USC / Sunset Editorial | https://archive.org/details/SSE_Library_ROCKS | CC0 |
 | rustle | "Horses Through Snow or Brush" | USC | https://archive.org/details/Red_Library_Animals_Horses_2 | CC0 |

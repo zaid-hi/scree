@@ -45,7 +45,7 @@ class Hud{
   mark(q,s,t){if(s===undefined)return;const H=q.h,p=q.p;if(p!==undefined&&s<p-1)q.i=Math.max(0,Math.min(q.i,Math.ceil(s/2)));while(q.i*2<=s&&q.i<H.length){const u=p===undefined||s<=p?1:(q.i*2-p)/(s-p);H[q.i++]=u>0&&u<1?q.pt+(t-q.pt)*u:t}q.p=s;q.pt=t}
   when(q,s){if(!(s>=0)||!q.i)return NaN;const i=s/2|0;if(i>=q.i)return NaN;const a=q.h[i],e=i+1<q.i,b=e?q.h[i+1]:q.pt,z=e?2:Math.max(.01,q.p-i*2);return a+(b-a)*Math.min(1,(s-i*2)/z)}
   gap(q,f){if(!f||q===f||q.s===undefined||f.s===undefined)return NaN;return q.s<=f.s?this.t-this.when(f,q.s):this.when(q,f.s)-this.t}
-  say(q,f){if(q.time!==undefined)return(q.time/60|0)+':'+(q.time%60).toFixed(2).padStart(5,'0');if(q.out)return'Out';if(q.down)return'Down';if(!(Math.abs(q.g)>=0))return'';const g=Math.abs(q.g);return g<.05?'0.0':(q.g<0?'\u2212':'+')+(g<59.95?g.toFixed(1):(g/60|0)+':'+String(Math.floor(g%60)).padStart(2,'0'))}
+  say(q,f){if(q.time!==undefined)return(q.time/60|0)+':'+(q.time%60).toFixed(2).padStart(5,'0');if(q.out)return'Out';if(q.down)return'Down';if(!(Math.abs(q.g)>=0))return'';const g=Math.abs(q.g);return g<.05?'0.0s':(q.g<0?'\u2212':'+')+(g<59.95?g.toFixed(1)+'s':(g/60|0)+':'+String(Math.floor(g%60)).padStart(2,'0'))}
   put(q,k,e,v){if(q.txt[k]!==v){q.txt[k]=v;e.textContent=v}}
   // ---- five times a second: order, gaps, rows
   sort(){const o=this.order,c=q=>q.time!==undefined?0:q.out?2:1,first=(a,b)=>{const x=c(a),y=c(b);if(x!==y)return x<y;if(x===0)return a.time<b.time;if(x===2)return a.outN>b.outN;return(a.s??-99)>(b.s??-99)+.3}; // a third of a metre, so riders side by side do not flicker

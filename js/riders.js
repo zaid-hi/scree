@@ -20,7 +20,7 @@ class Racer{
     if(crash){if(!this.rd.f)this.rd.startFall({...o,pr:o.pr||0});const q=this.rd.fall(dt);this.rig.position.copy(q.p);this.rig.rotation.set(q.pt,-q.y,-q.r);U.set(o);this.batM.visible=false;return}
     this.rd.f=null;placeRig(this.rig,o);U.set({...o,del:clamp(o.del*1.25,-.6,.6)});this.rig.updateMatrixWorld(true);o.atk=this.atk;o.hasBat=this.bat>0;this.rd.ride(o,Math.max(dt,.001));
     const b=this.batM,B=this.rd.batAt;b.visible=this.bat>0&&!!B&&!(this.fp&&B.back);if(b.visible){b.position.copy(B.p);b.quaternion.setFromUnitVectors(_u.set(0,0,-1),B.d)}}
-  label(cam){if(!this.tag)return;const t=this.honk>0?this.name+': Ding ding!':this.name;if(t!==this.said)this.tag.textContent=this.said=t;if(!this.rig||!this.rig.visible){this.tag.hidden=true;return}const p=this.rig.position.clone(),d=p.distanceTo(cam.position);p.y+=2.05;p.project(cam);const v=p.z<1&&d<70&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05;this.tag.hidden=!v;if(v)this.tag.style.transform=`translate(${(p.x*.5+.5)*innerWidth}px,${(-p.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`}
+  label(cam){if(!this.tag)return;const t=this.honk>0?this.name+': Ding ding!':this.name;if(t!==this.said){this.tag.textContent=this.said=t;this.tw=0}if(!this.rig||!this.rig.visible){this.tag.hidden=true;return}const p=this.rig.position.clone(),d=p.distanceTo(cam.position);p.y+=2.05;p.project(cam);const v=p.z<1&&d<70&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05;this.tag.hidden=!v;if(v){this.lx=(p.x*.5+.5)*innerWidth;this.ly=(-p.y*.5+.5)*innerHeight}}
   drop(){this.dead=true;if(this.tag)this.tag.remove();if(this.rig){this.scene.remove(this.rig,this.man,this.batM);for(const r of[this.rig,this.man])r.traverse(m=>{if(m.isMesh){if(m.isInstancedMesh)m.dispose();if(m.isSkinnedMesh)m.skeleton.dispose();[].concat(m.material).forEach(k=>k.dispose())}})}}
 }
 // steering for computer riders
@@ -41,7 +41,8 @@ class Cpu extends Local{
   think(dt,me,fight,go){const m=this.sim;if(!go)return{steer:0};if(this.done)return{steer:0,brake:true};const free=me===m,gap=free?0:m.s-me.s;this.cool-=dt;
     const near=!free&&!me.crash&&Math.abs(gap)<7;const goal=near&&this.cool<.6?clamp(T.e(me.x,me.s)+(T.e(m.x,m.s)<T.e(me.x,me.s)?-.95:.95),-1.7,1.7):m.s<40?this.home*(m.s<6?1:Math.min(1,1.15/Math.abs(this.home||1))):[-.5,.5,0,-.95,.95,-.25,.25][this.id-1];const jump=TRAIL.lips.some(l=>m.s>l-30&&m.s<l+2);let ln=this.fetch(T.dodge(m.s,clamp(goal,-1.25,1.25)*(jump?.3:1)),jump);for(const h of T.extra)if(m.s>h.a-20&&m.s<h.a+1.5&&ln>h.lo-.5&&ln<h.hi+.5&&this.spots(h))ln=Math.abs(h.lo-.55)<Math.abs(h.hi+.55)?h.lo-.55:h.hi+.55;this.lane+=(clamp(ln,-1.7,1.7)-this.lane)*Math.min(1,dt*2.4); // ease around things instead of swerving
     if(this.cool<0&&m.ground)for(const sd of[1,-1]){const f=fight.find(this,sd);if(f){if(f.B instanceof Cpu&&Math.random()<.75){this.cool=1.2;break}fight.swing(this,sd);this.cool=(1.3+Math.random()*2)*this.calm;break}}
-    const i=botIn(m,{ai:1,lane:this.lane,grip:this.grip,top:gap>14?9.5:gap>5?12.5:99});if(gap<-14){m.bst=.5;i.boost=Math.abs(T.kap(m.s+10))<.02&&i.vm>m.v+3}
+    const i=botIn(m,{ai:1,lane:this.lane,grip:this.grip,top:gap>14?gap>32&&!TRAIL.gaps.some(j=>m.s>j[0]-65&&m.s<j[0]+j[1]+j[3])?gap>95?2.8:gap>55?4.6:7:9.5:gap>5?12.5:99}); // far ahead they soft pedal, so there is always somebody to race
+    if(gap<-14){m.bst=.5;i.boost=Math.abs(T.kap(m.s+10))<.02&&i.vm>m.v+3}
     this.spend(i,dt,gap,jump);if(jump){i.boost=false;if(m.v>12.8)i.pedal=false;if(m.v>13.8)i.brake=true} // do not overshoot the jumps
     const lip=TRAIL.lips.find(l=>m.s>l-8&&m.s<l+20);if(lip!==this.lip){this.lip=lip;this.plan=lip&&Math.random()<.55?1+(Math.random()*3|0):0}
     if(lip){i.hop=m.s<lip+1;if(!m.ground&&this.plan&&m.high){i.pedal=i.brake=false;if(this.plan===1){i.brake=i.trick=m.flip<4}else if(this.plan===2){i.trick=m.spin<4;i.steer=i.trick?1:0}else i.trick=m.air<.7}}
@@ -76,3 +77,5 @@ class Pickups{
   reset(){for(const p of this.l)p.on=true}
   tick(t,racers,got){for(const p of this.l){p.m.visible=p.on;if(!p.on)continue;p.m.position.set(p.x,p.y+Math.sin(t*2.4+p.s)*.07,-p.s);p.m.rotation.set(.5,t*1.8,0);for(const r of racers){const m=r.sim;if(!m.crash&&!r.bat&&Math.abs(m.s-p.s)<1.3&&Math.abs(m.x-p.x)<1.15&&m.y<p.y+.6){r.bat=4;p.on=false;got(r);break}}}}
 }
+// name tags: lowest first, and any that would lie on top of another moves up a line
+const tags=l=>{const a=l.filter(r=>r.tag&&!r.tag.hidden).sort((p,q)=>q.ly-p.ly);a.forEach((r,i)=>{if(!r.tw)r.tw=r.tag.offsetWidth||60;let y=r.ly;for(let k=0;k<i;k++){const o=a[k];if(Math.abs(o.lx-r.lx)<(o.tw+r.tw)/2+6&&Math.abs(y-o.oy)<22)y=o.oy-22}r.oy=y;const up=y-r.ly;r.up=Math.abs(up-(r.up||0))<1?up:(r.up||0)+(up-(r.up||0))*.25;r.tag.style.transform=`translate(${r.lx}px,${r.ly+r.up}px) translate(-50%,-100%)`})};

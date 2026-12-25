@@ -98,6 +98,9 @@ const T=(()=>{
     T.hot.push({a:q.s,b:q.to||q.s,lo,hi})}
   // a line that misses the traps, for riders that steer themselves
   T.dodge=(s,e)=>{for(const h of T.hot)if(s>h.a-22&&s<h.b+1.5&&e>h.lo-.4&&e<h.hi+.4){const l=h.lo-.4,r=h.hi+.4;return Math.abs(l)<Math.abs(r)?l:r}return e}
+  // where to start again after a trap got you: just past it, unless that is in the run-up to a jump
+  T.past=(s,safe)=>{const H=[...T.hot,...T.extra.map(h=>({a:h.a,b:h.a}))].filter(h=>h.b-h.a<26),h=H.find(h=>s>h.a-4&&s<h.b+9);if(!h)return safe;let p=h.b+6;for(let i=0;i<4;i++){const k=H.find(k=>p>k.a-7&&p<k.b+5);if(!k)break;p=k.b+6}
+    return p>D.len-8||D.jumps.some(j=>p>j[0]-12&&p<j[0]+j[1]+j[3]+j[4])||D.gaps.some(j=>p>j[0]-42&&p<j[0]+j[1]+j[3]+j[4])?safe:Math.max(safe,p)};
   // where riders may put their own traps: not at the start or finish, near a jump, or on top of another trap
   T.shut=[[-99,45],[D.len-14,1e9],[D.drop[0]-9,D.drop[0]+9],...D.jumps.map(j=>[j[0]-9,j[0]+j[1]+j[3]+j[4]+8]),...D.gaps.map(j=>[j[0]-14,j[0]+j[1]+j[3]+j[4]+14]),...D.traps.map(q=>[q.s-13,(q.to||q.s)+13])];
   T.open=(s,taken=[])=>!T.shut.some(z=>s>z[0]&&s<z[1])&&!taken.some(t=>Math.abs(t-s)<13);

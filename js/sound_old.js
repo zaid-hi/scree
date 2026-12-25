@@ -75,4 +75,5 @@ class Snd{
 // a soft breath of air and two rising notes from the chord that is playing. The big one gets a third note and some weight under it
 Snd.prototype.can=function(big,v=1){if(!this.c)return;const t=this.c.currentTime+.01,ch=this.chord(),l=big?[ch[2],ch[3],ch[4]]:[ch[2],ch[4]];const f=this.puff(t,.42*v,.035,.34,380,this.bike,.5,'bandpass');f.linearRampToValueAtTime(980,t+.16);f.linearRampToValueAtTime(420,t+.5);
   l.forEach((n,i)=>{const s=t+.03+i*.075;this.note(hz(n+12),s,.1*v,.012,.7,this.bike,'triangle');this.note(hz(n+12),s,.07*v,.012,1.1,this.wetB)});if(big)this.note(hz(ch[0]+12),t,.2*v,.03,.9,this.bike,'triangle')};
+Object.assign(Snd.prototype,{crash(v){this.hit(v,60)},count(){},finish(){this.ko()}});
 return Snd})();
