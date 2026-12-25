@@ -80,9 +80,11 @@ async function buildWorld(ren,scene,say){
 
   // ---- ground: four scanned surfaces blended by height
   say('Laying the trail');
-  const layer=async(c,size,srgb)=>{const cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d',{willReadFrequently:true}),d=new Uint8Array(size*size*16);
-    const pics=await Promise.all([0,1,2,3].map(i=>img(`g${i}_${c}.webp`)));for(let i=0;i<4;i++){g.drawImage(pics[i],0,0,size,size);d.set(g.getImageData(0,0,size,size).data,i*size*size*4)}
-    const t=new THREE.DataArrayTexture(d,size,size,4);t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=ANI;t.needsUpdate=true;return t};
+  // straight from the picture file to the graphics card, one layer each, so no unpacked copy is made or kept. If the browser drops the graphics, they are read again
+  const layer=async(c,size,srgb)=>{const files=[0,1,2,3].map(i=>new Blob([bytes(`g${i}_${c}.webp`)],{type:'image/webp'})),t=new THREE.DataArrayTexture(null,size,size,4);
+    t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=ANI;t.source.dataReady=false;t.needsUpdate=true;
+    const fill=async()=>{const p=await Promise.all(files.map(f=>createImageBitmap(f,{colorSpaceConversion:'none'})));ren.initTexture(t);p.forEach((b,i)=>{t.generateMipmaps=i===3;ren.copyTextureToTexture(new THREE.Texture(b),t,null,new V3(0,0,i));b.close()})};
+    ren.domElement.addEventListener('webglcontextrestored',fill);await fill();return t};
   const gd=await layer('d',W.lite?1024:2048,true),gn=await layer('n',1024,false),gh=await layer('h',1024,false),nt=noiseTex(),nl=nt.clone();nl.anisotropy=1;nl.needsUpdate=true;
   const gm=new THREE.MeshStandardMaterial({roughness:1,metalness:0});
   gm.onBeforeCompile=s=>{s.uniforms.gd={value:gd};s.uniforms.gn={value:gn};s.uniforms.gh={value:gh};s.uniforms.nt={value:nt};s.uniforms.nl={value:nl};
