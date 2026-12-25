@@ -25,6 +25,25 @@ class Hud{
       q.c=fill(li);q.l=fill(tag);q.dot=mk('u','',this.map);q.line=mk('s','',this.bigE);q.dot2=mk('u','',this.bigE);this.bigE.append(tag);
       for(const e of[li,tag,q.dot,q.dot2,q.line]){e.style.setProperty('--c',r.color);if(me)e.classList.add('me')}
       this.by.set(r.id,q);this.order.push(q)}}
+  // Measure fixed controls on a layout or message change, not on every frame.
+  tagZones(){
+    const get=id=>document.getElementById(id),pop=get('pop'),show=pop.classList.contains('go');
+    const key=[innerWidth,innerHeight,document.body.className,this.el.className,this.open,document.fonts.status,
+      get('bat').hidden,!!get('vs').textContent,get('gate').textContent,get('note').textContent,
+      get('hint').hidden?'':get('hint').textContent,show?pop.textContent:''].join('|');
+    if(key===this.zoneKey)return this.zones;
+    this.zoneKey=key;
+    const zones=this.zones=[];
+    for(const el of document.querySelectorAll('#tm,#pos,#line,#bars,#speed,#cog,#vs,#gate,#hint,#note,#hd-board,#hd-map,#hd-key,#hd-big.on,#touch button,#watching')){
+      const b=el.getBoundingClientRect();if(b.height&&b.width)zones.push(b)
+    }
+    if(show){
+      // Reserve the full scale and upward travel of the pickup animation.
+      const w=pop.offsetWidth*1.05,h=pop.offsetHeight,y=pop.offsetTop;
+      zones.push({left:(innerWidth-w)/2,right:(innerWidth+w)/2,top:y-18,bottom:y+h*1.05})
+    }
+    return zones
+  }
   // ---- sizes come from the stylesheet, so the same code draws a tall map and a wide one
   layout(){this.cls=document.body.className;const m=this.map.getBoundingClientRect(),b=this.board;this.rh=parseFloat(getComputedStyle(b).lineHeight)||26;this.rows=Math.max(3,Math.floor((b.clientHeight+3)/this.rh));this.fresh=true;this.tick=0;
     this.A=m.width?this.trail(this.map,m.width,m.height,m.width>m.height,false):null;this.B=null;for(const q of this.by.values())q.at=q.at2=q.row=''}

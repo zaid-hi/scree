@@ -26,7 +26,7 @@ class Racer{
     }
     this.rd.f=null;placeRig(this.rig,o);U.set({...o,del:clamp(o.del*1.25,-.6,.6)});this.rig.updateMatrixWorld(true);o.atk=this.atk;o.hasBat=this.bat>0;this.rd.ride(o,Math.max(dt,.001));
     const b=this.batM,B=this.rd.batAt;b.visible=this.bat>0&&!!B&&!(this.fp&&B.back);if(b.visible){b.position.copy(B.p);b.quaternion.setFromUnitVectors(_u.set(0,0,-1),B.d)}}
-  label(cam){if(!this.tag)return;const t=this.honk>0?this.name+': Ding ding!':this.name;if(t!==this.said){this.tag.textContent=this.said=t;this.tw=0}if(!this.rig||!this.rig.visible){this.tag.hidden=true;return}const p=this.rig.position.clone(),d=p.distanceTo(cam.position);p.y+=2.05;p.project(cam);const v=p.z<1&&d<70&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05;this.tag.hidden=!v;if(v){this.lx=(p.x*.5+.5)*innerWidth;this.ly=(-p.y*.5+.5)*innerHeight}}
+  label(cam){if(!this.tag)return;const t=this.honk>0?this.name+': Ding ding!':this.name;if(t!==this.said){this.tag.textContent=this.said=t;this.tw=0}if(!this.rig||!this.rig.visible){this.tag.hidden=true;return}const p=this.rig.position.clone(),d=p.distanceTo(cam.position);p.y+=2.05;p.project(cam);const v=p.z>-1&&p.z<1&&d<40&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05;this.tag.hidden=!v;if(v){this.lx=(p.x*.5+.5)*innerWidth;this.ly=(-p.y*.5+.5)*innerHeight}}
   drop(){this.dead=true;if(this.tag)this.tag.remove();if(this.rig){this.scene.remove(this.rig,this.man,this.batM);for(const r of[this.rig,this.man])r.traverse(m=>{if(m.isMesh){if(m.isInstancedMesh)m.dispose();if(m.isSkinnedMesh)m.skeleton.dispose();[].concat(m.material).forEach(k=>k.dispose())}})}}
 }
 // steering for computer riders
@@ -83,5 +83,24 @@ class Pickups{
   reset(){for(const p of this.l)p.on=true}
   tick(t,racers,got){for(const p of this.l){p.m.visible=p.on;if(!p.on)continue;p.m.position.set(p.x,p.y+Math.sin(t*2.4+p.s)*.07,-p.s);p.m.rotation.set(.5,t*1.8,0);for(const r of racers){const m=r.sim;if(!m.crash&&!r.bat&&Math.abs(m.s-p.s)<1.3&&Math.abs(m.x-p.x)<1.15&&m.y<p.y+.6){r.bat=4;p.on=false;got(r);break}}}}
 }
-// name tags: lowest first, and any that would lie on top of another moves up a line
-const tags=l=>{const a=l.filter(r=>r.tag&&!r.tag.hidden).sort((p,q)=>q.ly-p.ly);a.forEach((r,i)=>{if(!r.tw)r.tw=r.tag.offsetWidth||60;let y=r.ly;for(let k=0;k<i;k++){const o=a[k];if(Math.abs(o.lx-r.lx)<(o.tw+r.tw)/2+6&&Math.abs(y-o.oy)<22)y=o.oy-22}r.oy=y;const up=y-r.ly;r.up=Math.abs(up-(r.up||0))<1?up:(r.up||0)+(up-(r.up||0))*.25;r.tag.style.transform=`translate(${r.lx}px,${r.ly+r.up}px) translate(-50%,-100%)`})};
+// Keep each name close to its rider. If both rows are taken, the HUD wins.
+const tags=(list,hud)=>{
+  const a=list.filter(r=>r.tag&&!r.tag.hidden).sort((p,q)=>q.ly-p.ly);
+  if(!a.length)return;
+  const zones=hud.tagZones().slice();
+  for(const r of a){
+    if(!r.tw||r.font!==document.fonts.status){
+      r.tw=r.tag.offsetWidth;r.th=r.tag.offsetHeight;r.font=document.fonts.status
+    }
+    const left=r.lx-r.tw/2,right=left+r.tw;
+    let bottom=r.ly,placed=false;
+    for(let i=0;i<2;i++,bottom-=r.th+4){
+      const top=bottom-r.th;
+      if(left<4||right>innerWidth-4||top<4||bottom>innerHeight-4)break;
+      if(zones.some(b=>left<b.right+3&&right>b.left-3&&top<b.bottom+3&&bottom>b.top-3))continue;
+      zones.push({left,right,top,bottom});
+      r.tag.style.transform=`translate(${left}px,${top}px)`;placed=true;break
+    }
+    if(!placed)r.tag.hidden=true
+  }
+};
