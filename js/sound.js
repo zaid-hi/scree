@@ -51,7 +51,7 @@ class Snd{
   horn(v=.8){const t=this.c?this.c.currentTime:0;if(v!==.8){if(t-(this.ht||-99)<15)return;this.ht=t}this.shot('horn',v*.24,{pan:Math.random()*.5-.25})}
   boost(on){this.bo=on?1:0}
   // rumble: something heavy is moving. whip, slap, knock, rustle: see traps.js
-  trap(k,v=1){if(k==='rumble')this.shot('rumble',v*.7);else if(k==='whip')this.shot('whip',v*.6);else if(k==='rustle')this.shot('rustle',v*.6);else if(k==='knock')this.shot('knock',v*.8);else if(k==='slap'){this.shot('rustle',v*.6,{r:1.1});this.shot('punch',v*.9)}}
+  trap(k,v=1){if(k==='rumble')this.shot('rumble',v*.7);else if(k==='whip'){this.shot('swing',v*.42,{r:.7});this.shot('rustle',v*.34,{r:.85,at:.05})}else if(k==='rustle')this.shot('rustle',v*.6);else if(k==='knock')this.shot('knock',v*.8);else if(k==='slap'){this.shot('rustle',v*.6,{r:1.1});this.shot('punch',v*.9)}}
   // ---- a tune, then a break of about 12 s, then the other tune
   async tune(){this.rest=1e9;const n='tune'+this.tn;try{const b=await this.decode(n),s=this.c.createBufferSource(),g=this.G(this.m.tune[this.tn],this.mus);s.buffer=b;s.connect(g);s.onended=()=>{g.disconnect();this.tn^=1;this.rest=8+Math.random()*8};s.start()}catch(e){}}
   // ---- every frame
