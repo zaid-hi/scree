@@ -116,7 +116,12 @@ class Sim{
       for(const [start,run,,flat,landing] of ramps){
         const lip=start+run,end=lip+flat+landing;
         if(p<=start-12||p>=end)continue;
-        if(this.s<lip-1)return; // keep the run-up for jumps we haven't reached
+        if(this.s<lip-1){
+          // After repeated falls on the approach, retry from the straight
+          // before the ramp instead of replaying the same long corner.
+          this.safe=Math.max(this.safe,Math.min(this.s-4,start-12));
+          return;
+        }
         p=end+2;
       }
     }

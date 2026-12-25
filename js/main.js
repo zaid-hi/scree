@@ -173,16 +173,24 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
     if(trick>.05)return;
     const slope=.85*Math.tan(fov*(innerWidth<innerHeight?1.12:1)*Math.PI/360);
     Q3.copy(cam.quaternion).invert();
-    let drop=0;
+    const side=slope*cam.aspect;
+    let drop=0,left=-Infinity,right=Infinity;
     for(const grip of grips){
       off.copy(grip).applyMatrix4(steer.matrixWorld).sub(cam.position).applyQuaternion(Q3);
       drop=Math.max(drop,off.z*slope-off.y);
+      left=Math.max(left,off.x+off.z*side);
+      right=Math.min(right,off.x-off.z*side);
     }
     // Lean forward with the crouch to keep the shoulders behind the lens.
     // This also brings the grips closer, so allow for that in the drop.
     const forward=.28;
     crouch=Math.min(.24,Math.max(drop/(1-forward*slope),crouch*Math.exp(-9*dt)));
-    cam.translateY(-crouch).translateZ(-forward*crouch).translateX(crouch*.42*clamp(roll*3,-1,1));
+    // Fit both grips horizontally too. On narrow screens move back a little
+    // if there isn't room on both sides at once.
+    const lean=crouch*.42*clamp(roll*3,-1,1);
+    const shift=clamp(left>right?(left+right)*.5:clamp(lean,left,right),-.21,.21);
+    const back=Math.max(-forward*crouch,(drop-crouch)/slope,(left-shift)/side,(shift-right)/side);
+    cam.translateY(-crouch).translateZ(Math.min(.18,back)).translateX(shift);
   }
   function camera(dt){const V=foc.view,sim=foc.sim,man=foc.man,v=Math.abs(V.v||0),vsm=dt>0?ease(9,dt):0;kick=Math.max(0,kick-dt*3);sh=lerp(sh,(sim.ground&&!sim.crash?(sim.rough||0)*.15:0)+(sim.hit||0)*.22+(sim.boosting?.18:0),ease(6,dt));const sk=(sh+kick*1.6)*cfg.shake*2,n=(f,s)=>noise(uTime.value*f,s)*sk;heads();me.fp=first();
     if(mode==='menu'){const a=.28+1.5*Math.sin(uTime.value*.055),r=3.05;cam.position.set(V.x+Math.sin(a)*r,0,-V.s+Math.cos(a)*r);cam.position.y=Math.max(T.g(cam.position.x,-cam.position.z)+.35,V.y+.95+Math.sin(a*.7)*.2);cam.lookAt(V.x,V.y+.82,-V.s);cam.fov=46;if(innerWidth>760)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.17,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.2,innerWidth,innerHeight);cam.updateProjectionMatrix();return}

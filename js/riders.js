@@ -18,6 +18,12 @@ class Racer{
   // o: where the bike is now. crash: is this rider off the bike
   draw(o,crash,dt){if(!this.rd)return;const U=this.bike.userData;
     if(crash){if(!this.rd.f)this.rd.startFall({...o,pr:o.pr||0});const q=this.rd.fall(dt);this.rig.position.copy(q.p);this.rig.rotation.set(q.pt,-q.y,-q.r);U.set(o);this.batM.visible=false;return}
+    // In Helmet view keep extreme leans below the rider's eyes. Leave the
+    // actual lean and steering intact for physics, other riders and replays.
+    if(this.fp&&o===this.view){
+      o=Object.assign(this.helmetPose??={},o);
+      o.roll=.47*Math.tanh(o.roll/.47);
+    }
     this.rd.f=null;placeRig(this.rig,o);U.set({...o,del:clamp(o.del*1.25,-.6,.6)});this.rig.updateMatrixWorld(true);o.atk=this.atk;o.hasBat=this.bat>0;this.rd.ride(o,Math.max(dt,.001));
     const b=this.batM,B=this.rd.batAt;b.visible=this.bat>0&&!!B&&!(this.fp&&B.back);if(b.visible){b.position.copy(B.p);b.quaternion.setFromUnitVectors(_u.set(0,0,-1),B.d)}}
   label(cam){if(!this.tag)return;const t=this.honk>0?this.name+': Ding ding!':this.name;if(t!==this.said){this.tag.textContent=this.said=t;this.tw=0}if(!this.rig||!this.rig.visible){this.tag.hidden=true;return}const p=this.rig.position.clone(),d=p.distanceTo(cam.position);p.y+=2.05;p.project(cam);const v=p.z<1&&d<70&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05;this.tag.hidden=!v;if(v){this.lx=(p.x*.5+.5)*innerWidth;this.ly=(-p.y*.5+.5)*innerHeight}}
