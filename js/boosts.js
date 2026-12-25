@@ -70,7 +70,3 @@ Cpu.prototype.fetch=function(ln,jump){const m=this.sim;if(m.bst<.9&&!jump)for(co
 // spend what the cans gave them, only on an open straight with nothing coming up, and never to run away from you
 Cpu.prototype.spend=function(i,dt,gap,jump){const m=this.sim;if(m.clock<.5)this.fuel=0;if(!(this.fuel>0)||i.boost)return;const s=m.s;
   if(m.ground&&!jump&&gap<4&&i.vm>m.v+3&&m.bst>0&&Math.abs(i.steer)<.35&&m.v>5&&m.v<15.5&&![4,12,20,28].some(d=>Math.abs(T.kap(s+d))>.02)&&!TRAIL.lips.some(l=>l>s&&l<s+48)&&!T.hot.some(h=>h.b>s-2&&h.a<s+26)&&Math.abs(s-TRAIL.drop[0])>20){i.boost=true;this.fuel-=dt/2.4}};
-
-// a soft breath of air and two rising notes from the chord that is playing. The big one gets a third note and some weight under it
-Snd.prototype.can=function(big,v=1){if(!this.c)return;const t=this.c.currentTime+.01,ch=this.chord(),l=big?[ch[2],ch[3],ch[4]]:[ch[2],ch[4]];const f=this.puff(t,.42*v,.035,.34,380,this.bike,.5,'bandpass');f.linearRampToValueAtTime(980,t+.16);f.linearRampToValueAtTime(420,t+.5);
-  l.forEach((n,i)=>{const s=t+.03+i*.075;this.note(hz(n+12),s,.1*v,.012,.7,this.bike,'triangle');this.note(hz(n+12),s,.07*v,.012,1.1,this.wetB)});if(big)this.note(hz(ch[0]+12),t,.2*v,.03,.9,this.bike,'triangle')};

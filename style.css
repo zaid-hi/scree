@@ -34,7 +34,7 @@ button:disabled{opacity:.55;cursor:default}#pos{position:fixed;left:28px;top:82p
 .tag{position:fixed;left:0;top:0;pointer-events:none;font-size:20px;font-weight:600;text-shadow:0 1px 6px #000,0 0 2px #000;white-space:nowrap}
 #load{position:fixed;inset:0;background:#0e110d;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:clamp(24px,6vw,80px)}#load div{height:3px;background:#f1ece026;max-width:420px}#load p{color:var(--dim);font-size:22px}
 @media(pointer:coarse){.ride #touch{display:flex;position:fixed;inset:auto 0 0 0;padding:16px;gap:12px;align-items:flex-end}#touch i{flex:1}#touch span{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;flex:0 1 260px}#hint{inset:30% 20px auto 20px}#note{bottom:46%}#bars{bottom:auto;top:92px;left:16px;grid-template-columns:auto 110px;font-size:16px}#pos{top:20px!important;left:150px!important}#touch button{width:76px;height:76px;flex:none;padding:0;border-radius:50%;touch-action:none}#cog{top:78px;right:16px}#speed{bottom:auto;top:18px;right:20px}#sp{font-size:56px}dl{display:none}}
-@media(max-width:760px){#start>:last-child{margin-bottom:0}#start{width:100%;background:linear-gradient(0deg,#0a0d09f2 45%,#0a0d0900)}}
+@media(max-width:760px){#start>:last-child{margin-bottom:0}#start{width:100%;overflow-x:hidden;background:linear-gradient(0deg,#0a0d09f2 45%,#0a0d0900)}#start .pick{column-gap:10px}#start .seg button{padding:0 min(13px,2vw)}}@media(max-width:340px){#start .pick{grid-template-columns:min-content auto}#start .seg{flex-wrap:wrap}}
 @media(max-height:680px){#set p{position:sticky;bottom:-8px}h1{font-size:72px}#start{gap:10px}dl{gap:1px;margin:0}}@media(max-height:560px){#end{gap:6px;padding:10px}#res{font-size:18px;gap:0}dl{display:none}h1{font-size:56px}#start{gap:8px}.panel>div{gap:2px 18px}.panel h2{font-size:34px;margin:0}#set p{margin-top:4px}}
 @media(max-height:680px){.panel>div{gap:3px 18px}.panel h2{font-size:40px;margin:0}}
 @media(max-height:680px) and (min-width:760px){#res{grid-auto-flow:column;grid-template-rows:repeat(4,auto);column-gap:36px;min-width:0}#res li{min-width:320px}}
@@ -64,7 +64,7 @@ button:disabled{opacity:.55;cursor:default}#pos{position:fixed;left:28px;top:82p
 @media(min-width:1100px){#start .board{position:fixed;right:28px;bottom:28px;width:clamp(236px,20vw,320px);padding:16px 18px;background:#0a0d09c7;border-radius:3px}.board h2{font-size:clamp(23px,1.75vw,28px);white-space:nowrap}}
 @media(min-width:1100px) and (max-height:480px){#start .board{padding:10px 14px;gap:4px;font-size:18px}.board li{padding:2px 8px}}
 /* the room screen sits on the left like the start screen, with your rider in view */
-.menu:has(#room:not([hidden])) #start{visibility:hidden}#room{padding:clamp(16px,4vh,44px) clamp(18px,4vw,56px);background:linear-gradient(90deg,#0a0d09eb 0,#0a0d09d9 min(560px,70%),#0a0d0900 min(900px,100%))}#room>div{margin:auto auto auto 0;width:min(540px,100%)}#room h2{margin-bottom:16px}#lobby .tall{padding:0 18px}#lobby .big{padding:0 34px}
+.menu:has(.panel:not([hidden])) #start{visibility:hidden}#room{padding:clamp(16px,4vh,44px) clamp(18px,4vw,56px);background:linear-gradient(90deg,#0a0d09eb 0,#0a0d09d9 min(560px,70%),#0a0d0900 min(900px,100%))}#room>div{margin:auto auto auto 0;width:min(540px,100%)}#room h2{margin-bottom:16px}#lobby .tall{padding:0 18px}#lobby .big{padding:0 34px}
 @media(max-width:760px){#room{background:#0a0d09d9}#who li{grid-template-columns:14px 1fr auto auto 5.8em;gap:8px}#who li span:nth-child(n+2){font-size:17px}#lob{grid-template-columns:auto 1fr}}
 @media(max-height:680px){#room h2{margin-bottom:6px}#lobby,#enter{gap:8px}#lobby .tall,#lobby .big{min-height:48px;font-size:20px}}
 /* Live scoreboard and trail map (js/hud.js) */
@@ -90,10 +90,12 @@ button:disabled{opacity:.55;cursor:default}#pos{position:fixed;left:28px;top:82p
 @media(prefers-reduced-motion:reduce){#hd *{transition:none!important}}
 /* phones and tablets: lying down, the map is a strip between the buttons; upright, both sit above the steering buttons */
 @media(pointer:coarse){#hd-key{display:none}#touch{pointer-events:none}#touch button{pointer-events:auto}#hd:has(.on)~#hint{visibility:hidden}#gate{left:246px;top:22px}#hd #hd-board{left:16px;top:164px;width:174px;height:calc(100dvh - 262px);font-size:17px;--r:21px}#hd-map{inset:auto 288px 8px 196px;width:auto;max-width:460px;height:44px;margin:0 auto}
-#hd-big{inset:62px 288px 62px 212px;width:auto;max-width:470px;max-height:620px;font-size:18px;line-height:23px;pointer-events:none}#hd-big.on{pointer-events:auto}.watch #hd #hd-board{top:14px;height:calc(100dvh - 100px)}.watch #hd-map{inset:14px 200px auto 200px}}
+#hd-big{inset:62px 272px 62px 196px;width:auto;max-width:470px;max-height:620px;font-size:18px;line-height:23px;pointer-events:none}#hd-big.on{pointer-events:auto}.watch #hd #hd-board{top:14px;height:calc(100dvh - 100px)}.watch #hd-map{inset:14px 200px auto 200px}}
 @media(pointer:coarse) and (orientation:portrait){#gate{left:auto;right:16px;top:128px;width:176px;text-align:right;font-size:18px;line-height:1.05;text-wrap:balance}#hd-map{inset:auto auto 104px 12px;width:46px;height:clamp(200px,32vh,420px);margin:0}#hd #hd-board{left:64px;top:auto;bottom:104px;width:140px;height:105px}
 #hd-big{inset:172px 16px 274px}.watch #hd #hd-board{left:14px;top:14px;bottom:auto;width:164px;height:152px;--r:19px}.watch #hd-map{inset:14px 12px auto auto}}
+@media(pointer:coarse) and (orientation:landscape){#hint{inset:52px 132px auto 240px;font-size:19px;line-height:1.3}}
 @media(pointer:coarse) and (orientation:portrait) and (min-width:600px){#hd #hd-board{width:190px;height:168px}}
 @media(max-height:760px){#start{gap:11px}#lobby{gap:8px}#room h2{margin-bottom:8px}#lob{gap:6px 16px}#who{gap:0}}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:800px){#hd-big em{display:none}}
 /* lying phones: the buttons before the list of riders */
-@media(max-height:480px){#lobby>.row:not(.foot){order:-1}}
+@media(max-height:480px){#lobby>.row:not(.foot){order:-1}#end .big,#end .tall{min-height:46px;font-size:20px}#rt{font-size:48px}#rb,#rs{font-size:18px}}

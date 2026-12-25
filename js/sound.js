@@ -1,71 +1,75 @@
-// Sound: a soft tune that follows the ride. Chords and plucked notes open up with speed, lift in the air and calm down when you stop.
-// Under it sits a quiet low rumble from the tyres. No hiss, nothing sharp: every sound fades in and out and the top end is rolled off.
-const TUNES={ // notes are MIDI numbers. chords: bass note, then the held notes. scale fits over every chord, so any plucked note sounds right
-  forest:{bpm:76,swing:.1,scale:[2,4,6,9,11],root:60,bell:true,chords:[[38,57,61,64,66],[35,57,62,64,66],[43,59,62,66,69],[33,57,59,62,64],[40,55,59,62,66],[42,57,61,64,66],[43,59,62,64,69],[33,59,62,64,67]]},
-  canyon:{bpm:88,swing:0,scale:[0,2,4,7,9],root:48,bell:false,chords:[[33,55,60,64,71],[41,57,60,64,67],[36,55,59,62,64],[43,55,59,62,64],[38,53,57,60,64],[33,55,60,64,67],[41,57,60,64,67],[40,55,59,62,67]]},
-  snow:{bpm:66,swing:.14,scale:[0,2,5,7,9],root:60,bell:true,chords:[[41,57,60,65,67],[38,57,60,65,67],[34,57,60,62,65],[36,55,60,62,67],[33,57,60,65,67],[38,57,60,62,65],[43,57,60,62,65],[36,55,60,65,67]]}};
-const hz=n=>440*2**((n-69)/12);
+// Sound: real recordings only (data/snd.js for every map plus data/snd_<map>.js, credits in README.md). Nothing here is made by an oscillator or a noise maker.
+// The tune and the place lead. Tyres and wind are a soft bed under them: at 40 km/h 10 dB (forest), 12 dB (canyon) and 15 dB (snow) quieter than the tune.
+// Every map has its own ground, wind, background and tunes: warm guitar and ukulele with birds in the forest, dry solo guitar in the canyon, piano in the snow.
+// ALL numbers per map. Every recording is packed at the same loudness, so 1 = as recorded, .5 = 6 dB quieter
+//   tyre  [level, extra on rough ground, tone in Hz (what is above gets softer), tone per m/s, playing speed standing still, faster per m/s]
+//   loose  [always, on rough ground, in a skid, tone in Hz]   stones, gravel, powder
+//   wind  [level, tone in Hz, tone per m/s]     place  [first, second recording, tone in Hz]     tune  [first, second]     note  trick notes     land  landings
+//   flick [level, how many a second at 40 km/h, extra on rough ground]   single small stones thrown up by the tyres
+//   can   the notes of a boost can: [which take, playing speed]. The small one plays the first two
+//   call  [level, shortest wait in s, longest wait]   something far away now and then
+const MIX={
+  forest:{tyre:[.38,.42,1400,220,.9,.012],loose:[0,.05,.3,2600],wind:[.2,700,60],place:[.3,0,4200],tune:[.8,.8],note:.6,land:.32,flick:[.06,.3,1.2],call:null,can:[[0,1],[0,1.5],[0,2]]},
+  canyon:{tyre:[.44,.48,1500,260,.86,.014],loose:[0,.05,.28,2600],wind:[.18,700,60],place:[.34,0,2400],tune:[.8,.8],note:.42,up:2,land:.32,flick:null,call:[.22,20,45],can:[[0,1],[0,1.5],[0,2]]},
+  snow:{tyre:[.38,.4,1400,200,.88,.014],loose:[0,.05,.28,2000],wind:[.13,650,60],place:[.26,0,2400],tune:[.85,.85],note:.6,land:.32,flick:null,call:null,can:[[0,1],[1,1],[3,1]]}};
 class Snd{
-  start(ctx){if(this.c){this.c.resume();return}const c=this.c=ctx||new(window.AudioContext||window.webkitAudioContext)(),sr=c.sampleRate,G=(v,to)=>{const g=c.createGain();g.gain.value=v;if(to)g.connect(to);return g},F=(type,f,q,to)=>{const k=c.createBiquadFilter();k.type=type;k.frequency.value=f;k.Q.value=q;if(to)k.connect(to);return k};this.G=G;this.F=F;
-    // groups -> gentle top end roll off -> compressor -> master. Master is last because the compressor boosts whatever it is given.
-    this.master=G(0,c.destination);const co=c.createDynamicsCompressor();co.threshold.value=-20;co.knee.value=20;co.ratio.value=3;co.attack.value=.012;co.release.value=.3;co.connect(this.master);this.out=G(.8,F('lowpass',4200,.5,F('lowpass',4800,.5,co)));this.bike=G(1,this.out);this.air=G(1,this.out);this.mus=G(1,this.out);
-    // a room made of fading soft noise, for space around the notes
-    const n=sr*2.4|0,ir=c.createBuffer(2,n,sr);for(let q=0;q<2;q++){const d=ir.getChannelData(q);let l=0;for(let i=0;i<n;i++){const t=i/n;l+=(Math.random()*2-1-l)*(.5-.42*t);d[i]=l*Math.min(1,i/(sr*.012))*Math.exp(-5.2*t)*(1-t)}}
-    const rev=c.createConvolver();rev.buffer=ir;rev.connect(G(.55,this.out));this.rev=rev;this.wetM=G(.5,rev);this.mus.connect(this.wetM);this.wetB=G(.4,rev);this.wetA=G(.7,rev);
-    // echo for the plucks
-    this.dly=c.createDelay(1.5);const fb=G(.34),dl=F('lowpass',1700,.3,fb);this.dly.connect(dl);fb.connect(this.dly);dl.connect(G(.5,this.mus));
-    // deep noise for tyres and wind. The end is blended into the start so the loop has no click
-    const len=sr*4,x=sr>>1,b=c.createBuffer(1,len,sr),d=b.getChannelData(0),raw=new Float32Array(len+x);let l=0,m=0;for(let i=0;i<len+x;i++){l=l*.985+(Math.random()*2-1)*.12;m+=(l-m)*.0008;raw[i]=l-m}for(let i=0;i<len;i++)d[i]=i<x?raw[i]*Math.sqrt(i/x)+raw[len+i]*Math.sqrt(1-i/x):raw[i];this.nb=b;
-    const loop=(f,to,type='lowpass',q=.4)=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;const g=G(0,to),k=F(type,f,q,g);s.connect(k);s.start(0,Math.random()*3);return{g:g.gain,f:k.frequency}};
-    this.low=loop(130,F('lowpass',300,.4,this.bike));this.skid=loop(330,this.bike,'bandpass',.6);this.wind=loop(260,F('lowpass',700,.3,this.air));
-    // held chords share one filter. bend pulls every held note flat for a moment when you crash
-    this.padG=G(0,this.mus);this.padF=F('lowpass',400,.3,this.padG);this.bend=c.createConstantSource();this.bend.offset.value=0;this.bend.start();
-    this.lift=[7,14].map((k,i)=>{const o=c.createOscillator(),g=G(0,this.mus);o.type='sine';this.bend.connect(o.detune);o.connect(g);o.start();return{o,g:g.gain,k:i}});
-    this.tune=TUNES[TRAIL.desert?'canyon':TRAIL.snow?'snow':'forest'];this.sd=30/this.tune.bpm;this.dly.delayTime.value=this.sd*1.5;this.next=c.currentTime+.08;this.n=0;this.en=0;this.airT=0;this.call=4;this.ks={};this.mot=[];this.set(this.cfg)}
-  set(o){this.cfg=o;if(!this.c)return;const t=this.c.currentTime,S=(g,v)=>g.gain.setTargetAtTime(v,t,.04),mu=o.music===undefined?.8:o.music;S(this.master,o.mute?0:o.vol*o.vol*.85);S(this.bike,o.bike*o.bike);S(this.air,o.air*o.air);S(this.mus,mu*mu*1.65);S(this.wetB,o.bike*o.bike*.4);S(this.wetA,o.air*o.air*.7)}
-  // one note: fades in over a, dies away over d
-  note(f,t,v,a,d,to,type='sine',f2){const c=this.c,o=c.createOscillator(),g=this.G(0,to);o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.45);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setTargetAtTime(0,t+a,d/5);o.connect(g);o.start(t);o.stop(t+a+d*1.8);return o}
-  puff(t,v,a,d,f,to,q=.4,type='lowpass'){const c=this.c,s=c.createBufferSource(),g=this.G(0,to),k=this.F(type,f,q,g);s.buffer=this.nb;s.connect(k);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setTargetAtTime(0,t+a,d/5);s.start(t,Math.random()*2,a+d*1.8);return k.frequency}
-  deg(i){const s=this.tune.scale,n=s.length;return this.tune.root+s[((i%n)+n)%n]+12*Math.floor(i/n)}
-  // thumb piano in the forest and the snow, nylon string in the canyon
-  pluck(n,t,v,to,wet){const f=hz(n),c=this.c;
-    if(this.tune.bell){for(const[k,a,d]of[[1,1,1.5],[2.003,.16,.6],[5.4,.035,.09]])if(f*k<4600)this.note(f*k,t,v*a,.006,d,to);if(wet)this.note(f,t,v*.8,.006,1.5,wet);return}
-    if(!this.ks[n]){const sr=c.sampleRate,N=Math.round(sr/f),L=sr*2|0,b=c.createBuffer(1,L,sr),d=b.getChannelData(0);let l=0,h=0;for(let i=0;i<N*3;i++){l+=(Math.random()*2-1-l)*.24;h+=(l-h)*.3;d[i%N]=h}let m=0,e=0;for(let i=0;i<N;i++)m+=d[i]/N;for(let i=0;i<N;i++)e+=(d[i]-m)**2/N;e=.42/Math.sqrt(e);for(let i=0;i<N;i++)d[i]=(d[i]-m)*e;const k=.9965-.0012*(f/440);for(let i=N;i<L;i++)d[i]=k*(.5*d[i-N]+.5*d[i-N-(i>N?1:0)]);for(let i=0;i<L;i++)d[i]*=Math.min(1,i/(sr*.007))*Math.min(1,(L-i)/(sr*.2));this.ks[n]={b,r:f/(sr/(N+.5))}}
-    const k=this.ks[n],s=c.createBufferSource(),g=this.G(v*1.15,to);s.buffer=k.b;s.playbackRate.value=k.r;s.connect(g);if(wet)g.connect(wet);s.start(t)}
-  chord(){return this.tune.chords[(this.n>>4)%this.tune.chords.length]}
-  // one eighth note of music
-  beat(t){const T_=this.tune,n=this.n,i=n%16,e=this.en,ch=this.chord(),sd=this.sd,fly=this.airT>.2,c=this.c;
-    if(i===0){const L=sd*16;for(const[j,p]of ch.slice(1).entries())for(const s of[-1,1]){const o=c.createOscillator(),g=this.G(0),pn=c.createStereoPanner();o.type=j%2?'triangle':'sawtooth';o.frequency.value=hz(p);o.detune.value=s*(4+j);this.bend.connect(o.detune);pn.pan.value=s*.5;o.connect(g);g.connect(pn);pn.connect(this.padF);const v=j%2?.085:.042;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+1.5);g.gain.setValueAtTime(v,t+L-.2);g.gain.setTargetAtTime(0,t+L-.2,.55);o.start(t);o.stop(t+L+3)}
-      this.lift.forEach((l,j)=>l.o.frequency.setTargetAtTime(hz(ch[3+j]+12),t,.06))}
-    // tune: a short phrase that repeats and slowly changes. Quiet riding plays its main notes, fast riding fills in the rest
-    if(n%64===0){let p=4+(Math.random()*3|0);for(let k=0;k<16;k++){if(this.mot[k]&&Math.random()<.45)continue;p=clamp(p+(Math.random()*5|0)-2,1,9);this.mot[k]={d:p,r:Math.random()*.55+(k%4?k%2?.42:.2:0)}}}
-    if(this.sad>0)return;
-    const q=this.mot[i],at=t+(i%2?sd*T_.swing:0);if(q&&!fly&&q.r<.16+e*.68)this.pluck(this.deg(q.d+((n>>4)%4===3?1:0)),at,(.1+.05*e)*(i%4?.75:1)*(.85+Math.random()*.3),this.mus,this.dly);
-    if(e>.22){const g=Math.min(1,(e-.22)*2.2);if(i===0||i===6||i===10&&e>.6)this.note(hz(ch[0]+(ch[0]<36?12:0)),at,.2*g,.02,i?1:1.7,this.mus,'triangle');if(i===8)this.note(hz(ch[0]+(ch[0]<36?12:0)+7),at,.13*g,.02,1,this.mus,'triangle')}
-    if(e>.45&&!fly){const g=Math.min(1,(e-.45)*2.4);if(i===0||i===7||i===10)this.note(100,at,.34*g,.005,.3,this.mus,'sine',46);if(i===4||i===12){this.note(392,at,.05*g,.004,.09,this.mus,'sine',300);this.puff(at,.12*g,.006,.12,900,this.mus)}}}
-  // ---- things that happen. All in tune with whatever chord is playing
-  trick(p=200){if(!this.c)return;const t=this.c.currentTime+.01,ch=this.chord().slice(1),k=Math.min(7,3+(p/260|0)),l=[...ch,...ch.map(v=>v+12)];for(let i=0;i<k;i++){const n=l[Math.min(l.length-1,i+1)]+12,s=t+i*.085;for(const[m,a,d]of[[1,1,1.6],[2.001,.2,.7]])if(hz(n)*m<4500)this.note(hz(n)*m,s,.15*a*(.7+.3*i/k),.008,d,this.bike);this.note(hz(n),s,.1,.008,1.6,this.wetB)}this.note(hz(ch[0]),t,.12,.02,1.6,this.bike,'triangle')}
+  start(ctx){if(this.c){this.c.resume();return}if(!ctx)try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=this.c=ctx,G=(v,to)=>{const g=c.createGain();g.gain.value=v;if(to)g.connect(to);return g};this.G=G;
+    // groups -> volume -> limiter -> master. The limiter only works when the volume is turned far up. It makes everything 3.4 dB louder by itself, master takes that back
+    this.master=G(.676,c.destination);const co=c.createDynamicsCompressor();co.threshold.value=-6;co.knee.value=0;co.ratio.value=20;co.attack.value=.003;co.release.value=.2;co.connect(this.master);
+    this.vol=G(0,co);this.bike=G(1,this.vol);this.air=G(1,this.vol);this.mus=G(1,this.vol);this.b={};this.sets={};this.last={};this.heat={};this.live=0;this.L={};this.rest=3;this.call=9;this.fl=1;this.co=0;this.tn=Math.random()*2|0;this.m=MIX[TRAIL.desert?'canyon':TRAIL.snow?'snow':'forest'];this.set(this.cfg);this.ready=this.load()}
+  set(o){this.cfg=o;if(!this.c||!o)return;const t=this.c.currentTime,S=(g,v)=>g.gain.setTargetAtTime(v,t,.04),mu=o.music===undefined?.8:o.music;S(this.vol,o.mute||!o.vol?0:.95*(o.vol/.4)**1.4);S(this.bike,o.bike*o.bike);S(this.air,o.air*o.air);S(this.mus,mu*mu)}
+  // ---- getting the recordings ready
+  decode(n){const s=atob((window.SND||{})[n]||''),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);return new Promise((y,x)=>{const p=this.c.decodeAudioData(a.buffer,y,x);if(p&&p.catch)p.catch(()=>{})})}
+  async load(){const loops=['tyre','grit','wind','hub','amb','amb2'].filter(n=>(window.SND||{})[n]),shots=Object.keys(window.SND||{}).filter(n=>/\d$/.test(n)&&!/^(tune|amb)/.test(n)),m=this.m,L=this.L;
+    await Promise.all([...shots.map(async n=>{try{this.b[n]=await this.decode(n);const k=n.replace(/\d+$/,'');(this.sets[k]=this.sets[k]||[]).push(n)}catch(e){}}),...loops.map(async n=>{try{this.b[n]=this.wrap(await this.decode(n),n==='hub'?.15:.7)}catch(e){}})]);
+    for(const k in this.sets)this.sets[k].sort();if(this.sets.land)this.sets.bump=this.sets.land.slice(0,3);
+    L.tyre=this.loop('tyre',this.bike,m.tyre[2]);L.grit=this.loop('grit',this.bike,m.loose[3]);L.wind=this.loop('wind',this.air,m.wind[1],[-.5,.5]);L.hub=this.loop('hub',this.bike,2400);
+    // the place: a stereo recording as it is, a mono one from two places left and right
+    const st=n=>this.b[n]&&this.b[n].numberOfChannels>1?[0]:[-.4,.4];L.amb=this.loop('amb',this.air,m.place[2],st('amb'));L.amb2=this.loop('amb2',this.air,m.place[2],st('amb2'))}
+  // blends the end of a recording into its start, so it can go round without a click or a gap. The first and last 0.08 s are mp3 padding
+  wrap(b,x){const r=b.sampleRate,k=r*.08|0,X=r*x|0,n=b.length-2*k-X,o=this.c.createBuffer(b.numberOfChannels,n,r);for(let h=0;h<b.numberOfChannels;h++){const a=b.getChannelData(h),d=o.getChannelData(h);for(let i=0;i<n;i++)d[i]=i<X?a[k+i]*Math.sin(i/X*Math.PI/2)+a[k+n+i]*Math.cos(i/X*Math.PI/2):a[k+i]}return o}
+  pan(v,to){const c=this.c;if(!c.createStereoPanner)return to;const p=c.createStereoPanner();p.pan.value=v;p.connect(to);return p}
+  // plays a recording round and round. at: where it sits, -1 left to 1 right. Two places: two different moments of the same recording, for width.
+  // Always at the same speed: two copies at two speeds slide past each other, and that makes a whoosh
+  loop(n,to,f,at=[0]){const b=this.b[n],c=this.c;if(!b)return null;const g=this.G(0,to),k=c.createBiquadFilter(),h=Math.random();k.type='lowpass';k.frequency.value=f;k.Q.value=.5;k.connect(g);const s=at.map((p,i)=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(p?this.pan(p,k):k);s.start(0,(h+i*.43)%1*b.duration);return{p:s.playbackRate,q:1}});return{g:g.gain,f:k.frequency,s}}
+  // one short sound. Never the same take or the same pitch twice in a row, at most five at once, and quieter when the same thing keeps happening
+  shot(k,v,o={}){const c=this.c,l=c&&this.sets[k],t=c&&c.currentTime;if(!l||v<=.01||this.live>=5&&!o.small)return;const m=this.last[k]||{t:-9,h:0,r:1},at=t+.005+(o.at||0);if(Math.abs(at-m.t)<.07)return;let i=Math.random()*l.length|0;if(o.i!==undefined)i=o.i%l.length;else if(l.length>1&&i===m.i)i=(i+1)%l.length;
+    let r=1;if(!o.tune&&!o.small){do r=.93+Math.random()*.14;while(Math.abs(r-m.r)<.025)}const h=o.tune||o.small?0:m.h*Math.exp(-(t-m.t)/3);this.last[k]={i,r,t:at,h:h+1};
+    const s=c.createBufferSource(),g=this.G(0,this.pan(o.pan||0,o.to||this.bike));s.buffer=this.b[l[i]];s.playbackRate.value=r*(o.r||1);s.connect(g);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v/(1+.35*h),at+.006);const w=o.small?0:1;this.live+=w;s.onended=()=>{this.live-=w;g.disconnect()};s.start(at)}
+  // ---- things that happen
+  hit(v,f=110){if(!this.c)return;const p=Math.random()*.4-.2;
+    if(f>=700)this.trick(v*600);else if(f>=300)this.shot('swing',v*3,{r:f>400?.85:1.05,pan:p});else if(f>=180)this.shot('bat',v,{pan:p});else if(f>=130)this.shot('punch',v*.85,{pan:p});
+    else if(f===70){const w=this.m.land*v**1.1;if(v<.45)this.shot('tap',1.5*w,{pan:p*.5});else{this.shot('land',1.05*w,{pan:p*.5});this.shot('tap',.5*w,{pan:-p*.5,at:.01})}}else{this.shot('fall',v*1.15,{pan:p*.5});this.shot('tap',v*.6,{at:.06})}}
   land(f){this.hit(Math.min(1,.2+f*.08),70)}
-  ko(){if(!this.c)return;const t=this.c.currentTime+.01,ch=this.chord();[ch[2]+12,ch[4]+12].forEach((n,i)=>{this.note(hz(n),t+i*.13,.17,.008,.9,this.bike,'triangle');this.note(hz(n),t+i*.13,.1,.008,1.2,this.wetB)})}
-  horn(v=1){if(!this.c||v<=0)return;const t=this.c.currentTime+.01;for(const[a,d]of[[0,.13],[.19,.34]])for(const[f,k]of[[349,.12],[277,.12],[175,.06]])this.note(f,t+a,k*v,.012,d,this.bike,'sawtooth',f*.94)}
+  // short notes out of the tune that is on (or comes next), so they are always the same instrument and always in key
+  get note(){return this.tn&&this.sets.b?'b':'a'}
+  trick(p=200){const v=this.m.note,r=this.m.up||1;this.shot(this.note,v,{tune:1,r});if(p>=600)this.shot(this.note,v*.8,{tune:1,r,at:.2})}
+  ko(){this.shot(this.note,this.m.note,{tune:1,r:4/3})}
+  // boost can: two quick plucks going up, on the instrument of the map. The big one is three on a soft whoosh
+  can(big,v=1){const n=this.sets.c?'c':'a';this.m.can.slice(0,big?3:2).forEach(([i,r],k)=>this.shot(n,v*.46,{tune:1,r,at:k*.12,i}));if(big)this.shot('boost',v*.3,{r:1.2,to:this.air})}
+  // horn: a bicycle bell. Your own key always sounds (main.js sends .8). Others are heard at most every 15 s
+  horn(v=.8){const t=this.c?this.c.currentTime:0;if(v!==.8){if(t-(this.ht||-99)<15)return;this.ht=t}this.shot('horn',v*.24,{pan:Math.random()*.5-.25})}
   boost(on){this.bo=on?1:0}
   // rumble: something heavy is moving. whip, slap, knock, rustle: see traps.js
-  trap(k,v=1){if(!this.c)return;const t=this.c.currentTime+.01;if(k==='rumble')this.puff(t,.95*v,.35,2.4,150,this.bike);else if(k==='whip'){const f=this.puff(t,.5*v,.07,.3,300,this.air,.7,'bandpass');f.linearRampToValueAtTime(800,t+.12);f.linearRampToValueAtTime(260,t+.4)}else if(k==='rustle')for(let i=0;i<4;i++)this.puff(t+i*.09,.28*v*(1-i*.15),.03,.12,750,this.air,.5,'bandpass');
-    if(k==='slap'||k==='knock'){this.hit(.55*v,130);this.note(330,t,.16*v,.005,.2,this.bike,'triangle',196);this.note(262,t+.13,.11*v,.005,.22,this.bike,'triangle',165)}}
-  hit(v,f=110){if(!this.c)return;const t=this.c.currentTime+.005;if(f>=700){this.trick(v*600);return}
-    if(f>=300){const k=this.puff(t,v*1.5,.07,.22,320,this.bike,.6,'bandpass');k.linearRampToValueAtTime(640,t+.1);k.linearRampToValueAtTime(260,t+.32);return} // a swing: soft whoosh
-    const b=clamp(f,52,140);this.note(b*1.7,t,v*.55,.006,.34,this.bike,'sine',b*.72);this.puff(t,v*.7,.006,.16,b*4.2,this.bike)}
-  tick(o,dt){if(!this.c)return;const t=this.c.currentTime,S=(p,v,k=.08)=>p.setTargetAtTime(v,t,k),v=Math.abs(o.v||0),k=Math.min(1,v/15),g=o.ground&&!o.crash?1:0,bo=o.boosting||this.bo?1:0;
-    // energy follows speed slowly, so the music swells and settles rather than jumping about
-    const want=o.crash?0:clamp((v-1.5)/12,0,1)+bo*.15;this.en+=(want-this.en)*(1-Math.exp(-dt*(want>this.en?.9:.55)));const e=this.en;
-    if(o.ground===false&&!o.crash)this.airT+=dt;else{if(this.airT>.45&&!o.crash)this.note(hz(this.chord()[0]+12),t+.01,.2,.012,1.6,this.mus,'triangle');this.airT=0;this.run=0}
-    const fly=this.airT>.2?Math.min(1,(this.airT-.2)*2.5):0;this.sad=o.crash?1.1:Math.max(0,(this.sad||0)-dt);S(this.bend.offset,o.crash?-260:0,o.crash?.22:.35);
-    S(this.padF.frequency,o.crash?230:420+e*620+fly*1100+bo*350,o.crash?.12:.25);S(this.padG.gain,.62+.2*e+.14*fly,.4);this.lift.forEach((l,i)=>S(l.g,(bo*.035+fly*.03)*(i?.6:1),bo||fly?.18:.35));
-    // while you fly, notes climb the chord. The longer the jump the higher they go
-    if(fly>0){if(!this.run){this.run=1;this.up=t+.03}while(this.up<t+.05&&this.run<10){const ch=this.chord().slice(1),i=this.run-1;this.pluck(ch[i%4]+12*(i/4|0),this.up,.085,this.mus,this.dly);this.run++;this.up+=.125}}
-    if(this.next<t-.2)this.next=t+.05;while(this.next<t+.16){this.beat(this.next);this.n++;this.next+=this.sd}
-    S(this.low.g,g*k*(.055+Math.min(1,o.rough||0)*.11));S(this.low.f,95+v*6+(o.rough||0)*60);S(this.skid.g,g*(o.skid||0)*Math.min(1,v/5)*.24,.07);S(this.wind.g,Math.min(.1,v*v*.0004)+fly*.09,.2);S(this.wind.f,190+v*12+fly*120,.2);
-    // now and then something far away: a bird in the forest, a long flute note in the canyon and the snow
-    this.call-=dt;if(this.call<0){const d=TRAIL.desert||TRAIL.snow;this.call=(d?9:4)+Math.random()*(d?10:7);const p=this.c.createStereoPanner();p.pan.value=Math.random()*1.4-.7;p.connect(this.air);p.connect(this.wetA);
-      if(d){const f=hz(this.deg(10+(Math.random()*4|0)));this.note(f,t+.02,.03,.35,2.2,p);this.note(f*1.1225,t+.75,.022,.25,2,p)}else{const b=this.deg(15+(Math.random()*5|0)),m=2+Math.random()*3|0;for(let i=0;i<m;i++){const f=hz(b)*(i%2?1.12:1);this.note(f,t+.02+i*.17,.016,.03,.16,p,'sine',f*.9)}}}}
+  trap(k,v=1){if(k==='rumble')this.shot('rumble',v*.7);else if(k==='whip')this.shot('whip',v*.6);else if(k==='rustle')this.shot('rustle',v*.6);else if(k==='knock')this.shot('knock',v*.8);else if(k==='slap'){this.shot('rustle',v*.6,{r:1.1});this.shot('punch',v*.9)}}
+  // ---- a tune, then a break of about 12 s, then the other tune
+  async tune(){this.rest=1e9;const n='tune'+this.tn;try{const b=await this.decode(n),s=this.c.createBufferSource(),g=this.G(this.m.tune[this.tn],this.mus);s.buffer=b;s.connect(g);s.onended=()=>{g.disconnect();this.tn^=1;this.rest=8+Math.random()*8};s.start()}catch(e){}}
+  // ---- every frame
+  tick(o,dt){if(!this.c)return;const t=this.c.currentTime,L=this.L,v=Math.abs(o.v||0),k=Math.min(1,v/12),cr=o.crash?1:0,g=o.ground&&!cr?1:0,ro=Math.min(1,o.rough||0),sk=(o.skid||0)*Math.min(1,v/4),bo=o.boosting||this.bo?1:0,S=(p,x,q=.08)=>p.setTargetAtTime(x,t,q);
+    const P=(l,r)=>{for(const s of l.s)S(s.p,s.q*r,.15)};if((this.rest-=dt)<0&&this.L.wind)this.tune();if(!L.tyre||!L.wind||!L.hub||!L.amb||!L.grit)return;const{tyre:ty,loose:gr,wind:wi,place:am}=this.m;
+    // the ground fades out over about a third of a second when you leave it and back in when you land. Speed changes the level and the tone, hardly the pitch, so nothing whines. It also swells a little, so it is never one flat noise
+    // your ears get used to a steady noise, so the ride settles back after a few seconds at speed and comes up again a little after a jump or a skid
+    const wake=!g||sk>.15;this.ad=(this.ad||0)+((wake?k*.55:k)-(this.ad||0))*(1-Math.exp(-dt/(wake?.8:2.2)));const ad=1-.56*this.ad;
+    const br=ad*(.85+.3*Math.sin(t*1.1)*Math.sin(t*.37+1));S(L.tyre.g,g*Math.min(1,v/2)*k**.5*(ty[0]+ty[1]*(ro-.15))*br,g?.05:.12);S(L.tyre.f,ty[2]+v*ty[3],.4);P(L.tyre,ty[4]+v*ty[5]);
+    S(L.grit.g,g*(k*(gr[0]+gr[1]*ro)+sk*gr[2]),.12);S(L.grit.f,gr[3],.4);P(L.grit,1);
+    const fk=this.m.flick;if(fk&&g&&(this.fl-=dt*k*(fk[1]+fk[2]*Math.max(ro,sk)))<0){this.fl=-Math.log(1-Math.random()*.98);const z=Math.random();this.shot('flick',fk[0]*(.35+.65*z*z),{small:1,r:.8+Math.random()*.5,pan:Math.random()*1.2-.6})}
+    const up=!o.ground&&!cr?1:0;S(L.wind.g,Math.min(1.1,(v/12)**1.3)*wi[0]*(1+.25*up+.25*bo)*(.4+.6*ad)*(cr?.5:1),.35);S(L.wind.f,wi[1]+v*wi[2]+bo*120,.5);
+    // freehub: ticks when you roll without pedalling, also in the air. Settles down after a moment so it never nags
+    const free=o.pedal!==undefined&&!o.pedal&&v>1.5&&!cr;this.co=free?this.co+dt:0;S(L.hub.g,free?Math.min(1,v/7)*(.035+.05*Math.exp(-this.co/1.2)):0,.08);P(L.hub,.8+v*.022);
+    // the suspension working: small soft knocks, more of them the faster and rougher it gets
+    if(g&&v>3&&(this.bp=(this.bp||0)-dt*k*(.8+8*ro))<0){this.bp=-Math.log(1-Math.random()*.97);const z=Math.random();this.shot('bump',.16*(.25+.75*z*z)*(.5+1.6*ro)*ad,{small:1,r:.55+Math.random()*.35,pan:Math.random()*.4-.2})}
+    const q=1-.55*Math.min(1,v/14);S(L.amb.g,am[0]*q,.8);if(L.amb2)S(L.amb2.g,am[1]*q,.8);
+    if(bo&&!this.wb&&t-(this.bt||-9)>1.5){this.bt=t;this.shot('boost',.6,{to:this.air})}this.wb=bo;
+    // something far away now and then
+    const cl=this.m.call;if(cl&&(this.call-=dt)<0){this.call=cl[1]+Math.random()*(cl[2]-cl[1]);this.shot('call',cl[0]*(.7+Math.random()*.3),{to:this.air,pan:Math.random()*1.4-.7})}}
 }

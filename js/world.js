@@ -26,7 +26,7 @@ async function buildWorld(ren,scene,say){
   {const h=new Uint16Array(bytes('env.bin').buffer),w=256,H=128,d=new Uint16Array(w*H*4),one=THREE.DataUtils.toHalfFloat(1),k=Math.round(turn*w);
    for(let y=0;y<H;y++)for(let x=0;x<w;x++){const a=((H-1-y)*w+(((x-k)%w+w)%w))*3,b=(y*w+x)*4;d[b]=h[a];d[b+1]=h[a+1];d[b+2]=h[a+2];d[b+3]=one}
    const t=new THREE.DataTexture(d,w,H,THREE.RGBAFormat,THREE.HalfFloatType);t.mapping=THREE.EquirectangularReflectionMapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
-   const p=new THREE.PMREMGenerator(ren);scene.environment=p.fromEquirectangular(t).texture;scene.environmentIntensity=TRAIL.env||(TRAIL.desert?1.9:1.0);p.dispose();t.dispose()}
+   const light=()=>{const p=new THREE.PMREMGenerator(ren);scene.environment=p.fromEquirectangular(t).texture;p.dispose();t.dispose()};light();ren.domElement.addEventListener('webglcontextrestored',light);scene.environmentIntensity=TRAIL.env||(TRAIL.desert?1.9:1.0)}
   const sun=W.sun=new THREE.DirectionalLight(new THREE.Color(...TRAIL.sunCol),TRAIL.sunI);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=-34;sc.right=34;sc.top=34;sc.bottom=-34;sc.near=1;sc.far=130;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.radius=2.2;scene.add(sun,sun.target);
   const lx=new V3().crossVectors(new V3(0,1,0),SUN).normalize(),ly=new V3().crossVectors(SUN,lx);
   W.aimSun=(x,y,z)=>{const q=68/4096,p=new V3(x,y,z),a=Math.round(p.dot(lx)/q)*q,b=Math.round(p.dot(ly)/q)*q,c=p.dot(SUN);p.set(0,0,0).addScaledVector(lx,a).addScaledVector(ly,b).addScaledVector(SUN,c);sun.target.position.copy(p);sun.position.copy(p).addScaledVector(SUN,75);sun.target.updateMatrixWorld();sun.updateMatrixWorld()};

@@ -10,7 +10,7 @@ const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mq
 const HIDE=new Set([]); // ids of rows nobody should see (a rude name, a faked time)
 const KIND=30078,KEEP=50,PAGE=500,GONE=25000,BEAT=6000,ABC=/^[A-HJ-NP-Z]{5}$/;
 const te=new TextEncoder,td=new TextDecoder,own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
-const tidy=n=>Array.from((typeof n==='string'?n:'').slice(0,200).normalize('NFC').replace(/[^\p{L}\p{N} ._'-]/gu,'').replace(/ +/g,' ').trim()).slice(0,14).join('').trim()||'Rider';
+const tidy=n=>Array.from((typeof n==='string'?n:'').slice(0,200).normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu,'').replace(/ +/g,' ').trim()).slice(0,14).join('').trim()||'Rider';
 const okTime=(map,t)=>typeof t==='number'&&Number.isFinite(t)&&t>=FLOOR[map]&&t<=SLOWEST;
 
 // ---- signing a row (BIP 340, which is what the relays check)
