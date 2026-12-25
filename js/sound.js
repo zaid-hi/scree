@@ -11,7 +11,7 @@
 const MIX={
   forest:{tyre:[.38,.42,1400,220,.9,.012],loose:[0,.05,.3,2600],wind:[.2,700,60],place:[.3,0,4200],tune:[.8,.8],note:.6,land:.32,flick:[.06,.3,1.2],call:null,can:[[0,1],[0,1.5],[0,2]]},
   canyon:{tyre:[.44,.48,1500,260,.86,.014],loose:[0,.05,.28,2600],wind:[.18,700,60],place:[.34,0,2400],tune:[.8,.8],note:.42,up:2,land:.32,flick:null,call:[.22,20,45],can:[[0,1],[0,1.5],[0,2]]},
-  snow:{tyre:[.38,.4,1400,200,.88,.014],loose:[0,.05,.28,2000],wind:[.13,650,60],place:[.26,0,2400],tune:[.85,.85],note:.6,land:.32,flick:null,call:null,can:[[0,1],[1,1],[3,1]]}};
+  snow:{tyre:[.3,.26,1150,150,.88,.012],loose:[0,.03,.12,1400],wind:[.06,480,40],place:[.08,0,1500],rum:.45,tune:[.62,.62],note:.5,land:.2,flick:null,call:null,can:[[0,1],[1,1],[3,1]]}};
 class Snd{
   start(ctx){if(this.c){this.c.resume();return}if(!ctx)try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=this.c=ctx,G=(v,to)=>{const g=c.createGain();g.gain.value=v;if(to)g.connect(to);return g};this.G=G;
     // groups -> volume -> limiter -> master. The limiter only works when the volume is turned far up. It makes everything 3.4 dB louder by itself, master takes that back
@@ -51,7 +51,7 @@ class Snd{
   horn(v=.8){const t=this.c?this.c.currentTime:0;if(v!==.8){if(t-(this.ht||-99)<15)return;this.ht=t}this.shot('horn',v*.24,{pan:Math.random()*.5-.25})}
   boost(on){this.bo=on?1:0}
   // rumble: something heavy is moving. whip, slap, knock, rustle: see traps.js
-  trap(k,v=1){if(k==='rumble')this.shot('rumble',v*.7);else if(k==='whip'){this.shot('swing',v*.42,{r:.7});this.shot('rustle',v*.34,{r:.85,at:.05})}else if(k==='rustle')this.shot('rustle',v*.6);else if(k==='knock')this.shot('knock',v*.8);else if(k==='slap'){this.shot('rustle',v*.6,{r:1.1});this.shot('punch',v*.9)}}
+  trap(k,v=1){if(k==='rumble')this.shot('rumble',v*(this.m.rum||.7));else if(k==='whip'){this.shot('swing',v*.42,{r:.7});this.shot('rustle',v*.34,{r:.85,at:.05})}else if(k==='rustle')this.shot('rustle',v*.6);else if(k==='knock')this.shot('knock',v*.8);else if(k==='slap'){this.shot('rustle',v*.6,{r:1.1});this.shot('punch',v*.9)}}
   // ---- a tune, then a break of about 12 s, then the other tune
   async tune(){this.rest=1e9;const n='tune'+this.tn;try{const b=await this.decode(n),s=this.c.createBufferSource(),g=this.G(this.m.tune[this.tn],this.mus);s.buffer=b;s.connect(g);s.onended=()=>{g.disconnect();this.tn^=1;this.rest=8+Math.random()*8};s.start()}catch(e){}}
   // ---- every frame

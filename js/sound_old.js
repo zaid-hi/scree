@@ -1,5 +1,5 @@
 // The older sound, made in code with no recordings. Maps listed in OLDS keep it until their new sound is good enough
-const OLDS=['snow'];
+const OLDS=[];
 const SndOld=(()=>{
 // Sound: a soft tune that follows the ride. Chords and plucked notes open up with speed, lift in the air and calm down when you stop.
 // Under it sits a quiet low rumble from the tyres. No hiss, nothing sharp: every sound fades in and out and the top end is rolled off.

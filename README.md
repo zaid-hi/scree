@@ -35,7 +35,7 @@ No build step. Open `index.html`.
 
 ## Sound
 
-Snow Peak still plays the older sound made in code (`js/sound_old.js`, list of maps at the top). Its new recordings are in `data/snd_snow.js` and credited below, but not used yet.
+The older sound made in code is kept in `js/sound_old.js`. Put a map name in its `OLDS` list to give that map the old sound back.
 
 Real recordings, cut, filtered and packed in `data/snd*.js`. PDM is the Public Domain Mark the uploader put on the recording. USC is the USC Optical Sound Effects Library. One recording is CC BY 3.0: "rodando en bicicleta" by andmoral, https://archive.org/details/aporee_56639_64793, licence https://creativecommons.org/licenses/by/3.0/, cut and filtered.
 
