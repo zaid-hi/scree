@@ -33,7 +33,7 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
   let cpus=[],field=[],race=false,starting=false,racers=[],goAt=0,sendAcc=0,hostWait=0;const ghosts=new Map(),results=new Map(),kos=new Map();
   const hire=()=>{for(let i=cpus.length;i<rivals;i++)cpus.push(new Cpu(scene,i+1))};
   const nameOf=i=>race?(net.list.find(r=>r[0]===i)||[0,'Rider'])[1]+(i===net.id?' (you)':''):i?CPUS[i-1]:'You',myId=()=>race?net.id:0;
-  const racerOf=i=>i===myId()?me:field.find(f=>f.id===i),heard=r=>Math.max(0,1-Math.hypot((r.sim.x||0)-(foc.sim.x||0),(r.sim.s||0)-(foc.sim.s||0))/45),laugh=r=>{r.honk=1.6;snd.horn(r===me?.8:heard(r))};
+  const racerOf=i=>i===myId()?me:field.find(f=>f.id===i),heard=r=>Math.max(0,1-Math.hypot((r.sim.x||0)-(foc.sim.x||0),(r.sim.s||0)-(foc.sim.s||0))/45),laugh=r=>{r.honk=1.6;if(r===me)snd.horn(.8);else if(ghosts.has(r.id))snd.horn(heard(r))};
   const credit=(by,vic,tr)=>{if(by===vic)return;kos.set(by,(kos.get(by)||0)+1);const a=racerOf(by),v=racerOf(vic);if(v&&(a||tr))reel.mark('hit',v,a||null,100+(v.sim.v||0)*3,{ko:1,tr});
     if(by===myId()){pop((tr?'Your trap got ':'Knocked off ')+nameOf(vic),'+300');snd.ko();sim.style+=300;sim.bst=Math.min(1,sim.bst+.45);if(!race&&mode==='ride')slowT=.55}else{if(vic===myId()&&!tr)$('note').textContent=nameOf(by)+' knocked you off';if(a instanceof Cpu&&!tr&&Math.random()<.5)laugh(a)}};
   const fell=r=>{const m=r.sim,l=m.last,o=m.oops,v=r===me?myId():r.id,t=o&&o.own!==undefined&&m.why===o.why?{by:o.own,trap:1}:l;if(!t||t.by===undefined||t.by<0||t.by===v)return;if(race)net.out({k:'ko',b:t.by,w:t.trap?1:0});credit(t.by,v,!!t.trap)};
