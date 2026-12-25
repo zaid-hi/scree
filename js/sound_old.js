@@ -9,7 +9,7 @@ const TUNES={ // notes are MIDI numbers. chords: bass note, then the held notes.
   snow:{bpm:66,swing:.14,scale:[0,2,5,7,9],root:60,bell:true,chords:[[41,57,60,65,67],[38,57,60,65,67],[34,57,60,62,65],[36,55,60,62,67],[33,57,60,65,67],[38,57,60,62,65],[43,57,60,62,65],[36,55,60,65,67]]}};
 const hz=n=>440*2**((n-69)/12);
 class Snd{
-  start(ctx){if(this.c){this.c.resume();return}const c=this.c=ctx||new(window.AudioContext||window.webkitAudioContext)(),sr=c.sampleRate,G=(v,to)=>{const g=c.createGain();g.gain.value=v;if(to)g.connect(to);return g},F=(type,f,q,to)=>{const k=c.createBiquadFilter();k.type=type;k.frequency.value=f;k.Q.value=q;if(to)k.connect(to);return k};this.G=G;this.F=F;
+  start(ctx){if(this.c){this.c.resume();return}if(!ctx)try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=this.c=ctx,sr=c.sampleRate,G=(v,to)=>{const g=c.createGain();g.gain.value=v;if(to)g.connect(to);return g},F=(type,f,q,to)=>{const k=c.createBiquadFilter();k.type=type;k.frequency.value=f;k.Q.value=q;if(to)k.connect(to);return k};this.G=G;this.F=F;
     // groups -> gentle top end roll off -> compressor -> master. Master is last because the compressor boosts whatever it is given.
     this.master=G(0,c.destination);const co=c.createDynamicsCompressor();co.threshold.value=-20;co.knee.value=20;co.ratio.value=3;co.attack.value=.012;co.release.value=.3;co.connect(this.master);this.out=G(.8,F('lowpass',4200,.5,F('lowpass',4800,.5,co)));this.bike=G(1,this.out);this.air=G(1,this.out);this.mus=G(1,this.out);
     // a room made of fading soft noise, for space around the notes

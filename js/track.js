@@ -16,24 +16,24 @@ const MAPS={
     // sneaky things. s = where, e = metres right of the middle (- is left). Always one clean line past. The moving ones live in traps.js
     traps:[{k:'rock',s:62.5,e:1.05,why:'That rock was there first'},{k:'log',s:146,e:-.85,from:1,why:'The log wins'},{k:'rock',s:257,e:-1.05,why:'Inside line was taken'},{k:'rock',s:304.5,e:.8,why:'Greedy'},{k:'branch',s:437,side:1},{k:'lip',s:505,side:1,n:'Tripped by a root'},
       {k:'rock',s:598,e:-1.05,why:'It was hiding from you too'},{k:'log',s:668,e:.85,from:-1,why:'Beaten by firewood'},{k:'rock',s:763,e:1.05,why:'Same trick, new rock'},{k:'rut',s:876,to:887,e:.25,e2:1.4,n:'Stuck in a rut'},{k:'rock',s:1025,e:.85,why:'So close'}],
-    sun:[-.95,.98,-.62],sunPx:.614,sunCol:[1,.85,.63],sunI:9,haze:[.36,.45,.44],hazeSun:[1,.78,.5],fog:.0092,sky:[.02,.5,.8],shaft:1,ex:1.32,cliff:3,rough:.22,
-    tint:['1.142,1.008,.874','1.12,.86,.60','.70,.86,.42','.9'],dust:[.46,.36,.26]},
+    sun:[-.95,.98,-.62],sunPx:.614,sunCol:[1,.90,.72],sunI:8.5,haze:[.19,.215,.095],hazeSun:[.62,.62,.36],fog:.0038,sky:[.0,.08,1],shaft:.30,ex:1.34,env:1.2,grade:[1.34,.22,.0],shaftCol:[.92,1,.80],cliff:3,rough:.22,
+    tint:['.98,.80,.62','.92,.68,.46','.35,.40,.16','.8'],dust:[.40,.31,.22]},
   canyon:{name:'Red Canyon',data:['d_ground','d_sky','d_props'],desert:true,len:1100,
     bends:[[60,98,-.7],[142,186,1.2],[215,255,-1.0],[330,372,.9],[395,440,-1.1],[530,572,1.0],[600,656,-.8],[740,785,.95],[805,864,-.95],[960,1000,.8]],
     jumps:[[104,7.5,1.7,11,13],[262,8,2.2,13,16],[680,8,2.3,13,16],[1010,8.5,2.5,14,17]],gaps:[[450,8.5,2.0,6,18],[884,9,2.3,7,18]],
     drop:[198,1.3],rollers:[[304,328,.4,8],[500,524,.45,8]],rootsAt:[],garden:[926,950],bats:[50,240,385,590,800,950],
     traps:[{k:'rock',s:55,e:-.85,why:'Greedy'},{k:'rock',s:163,e:1.05,why:'Inside line was taken'},{k:'rut',s:222,to:234,e:-.4,e2:-1.5,n:'Stuck in a rut'},{k:'boulder',s:346,from:-1,why:'Boulder had right of way'},{k:'weed',s:383,from:1},{k:'rock',s:547,e:1.25,why:'That rock was there first'},
       {k:'chase',s:598,to:656,why:'Flattened'},{k:'fall',s:763,from:-1},{k:'lip',s:818,side:-1,n:'Mind the step'},{k:'rock',s:977,e:1.05,why:'Same trick, new rock'},{k:'rock',s:1085,e:.9,why:'So close'}],
-    sun:[-.72,1.06,-.69],sunPx:.6074,sunCol:[1,.93,.82],sunI:9,haze:[.47,.41,.40],hazeSun:[1,.80,.58],fog:.0019,sky:[-.03,.2,1],shaft:.3,ex:1.0,cliff:7,rough:.05,
-    tint:['1.1','1.05','1.05','1.1'],dust:[.62,.36,.22]},
+    sun:[-.72,1.06,-.69],sunPx:.6074,sunCol:[1,.92,.79],sunI:9.5,haze:[.44,.385,.39],hazeSun:[1,.82,.62],fog:.00075,sky:[-.05,.06,1],shaft:.05,ex:1.22,env:2.6,grade:[.84,.16,.0],shaftCol:[1,.86,.66],cliff:7,rough:.05,
+    tint:['1.22,1.02,.80','1.28,1.02,.74','1.35,1.15,.84','1.18,1.04,.86'],dust:[.66,.42,.25]},
   snow:{name:'Snow Peak',data:['s_ground','s_sky','trees','props'],snow:true,grip:.9,len:1160,
     bends:[[50,88,.6],[112,158,-1.15],[176,214,1.05],[296,334,-.9],[346,380,.8],[470,512,-.9],[530,570,1.1],[640,684,-1.15],[700,738,1.0],[826,868,-1.05],[884,922,1.15],[1048,1088,-.8]],
     jumps:[[223,8,1.9,11,17],[584,8.5,2.5,15,17],[932,8,2.2,13,16],[990,9,2.8,16,18]],gaps:[[410,8,1.9,5,19],[748,9,2.4,7,18]],
     drop:[455,1.2],rollers:[[274,296,.35,8],[798,822,.4,8]],rootsAt:[],garden:[1096,1114],bats:[60,280,444,632,814,980],
     traps:[{k:'rock',s:66,e:1,why:'Snow hides things'},{k:'log',s:162,e:-.85,from:1,why:'The log wins'},{k:'rock',s:205,e:1.05,why:'Inside line was taken'},{k:'branch',s:336,side:-1},{k:'rock',s:492,e:1.05,why:'That rock was there first'},{k:'lip',s:520,side:1,n:'Tripped by a root'},{k:'boulder',s:556,from:1,why:'Snowball had right of way'},
       {k:'rut',s:660,to:672,e:.4,e2:1.5,n:'Stuck in a rut'},{k:'rock',s:716,e:-1,why:'Greedy'},{k:'chase',s:832,to:884,why:'Flattened by a snowball'},{k:'fall',s:906,from:1},{k:'rock',s:1060,e:.9,why:'Same trick, new rock'},{k:'rock',s:1138,e:-.9,why:'So close'}],
-    sun:[-.86,.50,-.66],sunPx:.5996,sunCol:[1,.86,.68],sunI:8,haze:[.50,.60,.76],hazeSun:[1,.80,.55],fog:.0055,sky:[-.02,.22,.95],shaft:.8,ex:.86,cliff:3,rough:.1,env:1.1,
-    tint:['1.35,1.38,1.45','1.75','1.55','1.25'],dust:[.85,.90,1.0]}};
+    sun:[-.86,.50,-.66],sunPx:.5996,sunCol:[1,.93,.84],sunI:6.4,haze:[.52,.62,.76],hazeSun:[1,.90,.76],fog:.0036,sky:[-.02,.12,.95],shaft:.20,ex:1.25,cliff:3,rough:.1,env:1.6,grade:[.60,.14,.0],shaftCol:[1,.92,.80],
+    tint:['1.05,1.06,1.10','1.74,1.74,1.76','1.30,1.31,1.33','1.1'],dust:[.85,.90,1.0]}};
 const MAPID=(()=>{let m=new URLSearchParams(location.search).get('m');try{m=m||localStorage.getItem('scree-map')}catch(e){}return MAPS[m]?m:'forest'})(),TRAIL=MAPS[MAPID];
 TRAIL.lips=[...TRAIL.jumps,...TRAIL.gaps].map(j=>j[0]+j[1]).sort((a,b)=>a-b);
 
