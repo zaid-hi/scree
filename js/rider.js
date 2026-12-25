@@ -101,7 +101,7 @@ class Rider{
     this.look+=(clamp((sim.steer||0)*.45+(sim.del||0)*.6,-.6,.6)-this.look)*Math.min(1,dt*5); // the helmet camera reads this
     const V=(x,y,z)=>new V3(x,y,z),Q=()=>new THREE.Quaternion(),Q0=eul(pi,-yaw,-ro),Qi=Q0.clone().conjugate(),bq=rig.quaternion;
     // ---- springs. The pedals pull the hips along, the hips and bars pull the chest along
-    const A=V(0,BB.y,BB.z-.07).applyQuaternion(Q0);A.x+=sim.x;A.y+=sim.y;A.z-=sim.s;const go=A.clone().sub(this.A),far=go.length(),new_=!this.q||(far>.35&&far/dt>45),S=this.q||(this.q=new Float64Array(32)),hr=this.hr,hv=this.hv;
+    const A=V(0,BB.y,BB.z-.07).applyQuaternion(Q0);A.x+=sim.x;A.y+=sim.y;A.z-=sim.s;const go=A.clone().sub(this.A),far=go.length(),new_=!this.q||(far>.35&&far/dt>45),S=this.q||(this.q=new Float64Array(34)),hr=this.hr,hv=this.hv;
     if(new_){hr.set(0,0,0);this.sr=0;this.w=0}else{const av=go.divideScalar(dt);if(!this.w){hv.copy(av);this.sv=av.y;this.w=1}
       const n=Math.ceil(dt/.0085),h=dt/n;for(let i=0;i<n;i++){const u=hv.y-av.y,c=u>0?17:11;hv.x+=(-140*hr.x-17*(hv.x-av.x))*h;hv.z+=(-140*hr.z-17*(hv.z-av.z))*h;hv.y+=(-120*hr.y-c*u)*h;hr.x+=(hv.x-av.x)*h;hr.y+=(hv.y-av.y)*h;hr.z+=(hv.z-av.z)*h;
         const w=this.sv-av.y;this.sv+=(-100*this.sr-(w>0?16:10)*w)*h;this.sr+=(this.sv-av.y)*h}
@@ -110,7 +110,7 @@ class Rider{
     // ---- what is going on. pd: pedalling, pu: standing up to pedal (slow and hard only, at speed the legs spin under a low body)
     const A_=sim.atk,u=A_?A_.t/A_.d:0,side=A_?A_.side:1,wi=A_?smooth(u/.22)*(1-smooth((u-.22)/.16)):0,lb=A_&&A_.kind==='bat'&&side<0,hi=A_?smooth((u-(lb?.11:.2))/(lb?.25:.16))*(1-smooth((u-.52)/.42)):0,act=Math.min(1,wi+hi),hit=hi/(act||1),kick=A_&&A_.kind==='kick';
     const lip=v>5&&on?TRAIL.lips.find(l=>sim.s<l&&sim.s>l-14):0,soon=lip?smooth((.62-(lip-sim.s)/v)/.4)*.85:0,fl=Math.abs(Math.sin((sim.flip||0)/2)),sn=Math.abs(Math.sin((sim.spin||0)/2)),tr=clamp(ez(S,30,smooth(sim.tr||0),on?45:18,sdt),0,1);
-    const pd=ez(S,0,sim.pedal&&on?1:0,7,sdt)*Z,br=ez(S,2,on?sim.bp||0:0,8,sdt),th=ez(S,4,clamp(pi,-.7,.7),6,sdt),rs=ez(S,6,ro,11,sdt),air=ez(S,12,on?0:1,8,sdt)*(1-Math.max(fl,tr)),low=ez(S,14,Math.max(on?sim.pre||0:0,soon,fl*.7),14,sdt)*(1-tr),fight=ez(S,16,A_?1:0,12,sdt),still=ez(S,18,1-smooth((v-1)/3),4,sdt)*(1-pd)*Z,ck=ez(S,20,sim.crank||0,13,sdt);
+    const pd=ez(S,0,sim.pedal&&on?1:0,7,sdt)*Z,br=ez(S,2,on?sim.bp||0:0,8,sdt),th=ez(S,4,clamp(pi,-.7,.7),6,sdt),rs=ez(S,6,ro,11,sdt),air=ez(S,12,on?0:1,8,sdt)*(1-Math.max(fl,tr)),low=ez(S,14,Math.max(on?sim.pre||0:0,soon,fl*.7),14,sdt)*(1-tr),fight=ez(S,16,A_?1:0,12,sdt),ch=ez(S,32,sim.cheer&&on?1:0,5,sdt)*Z,still=ez(S,18,1-smooth((v-1)/3),4,sdt)*(1-pd)*Z,ck=ez(S,20,sim.crank||0,13,sdt);
     const lean=smooth((Math.abs(rs)-.1)/.45),steep=smooth((-th-.12)/.3),fast=smooth((v-9)/7),pu=pd*(1-.88*smooth((v-5.5)/5.5)),ex=clamp(wrap(T.ang(sim.s+4+v*.5)-yaw),-1,1),lk=ez(S,10,v>1.5?clamp(ex*.8+this.look*.45,-.85,.85):0,7,sdt)+sn*.5*Math.sign(sim.spin||0);
     // rough ground: each wheel hit runs up into the arms or legs, a moment later
     const cf=clamp(sim.cf||0,0,.2),cr=clamp(sim.cr||0,0,.2),bf=ez(S,22,cf-ez(S,24,cf,9,sdt),26,sdt),bb=ez(S,26,cr-ez(S,28,cr,9,sdt),26,sdt);
@@ -118,7 +118,7 @@ class Rider{
     const turn=ez(S,8,on?Math.sign(rs)*smooth((Math.abs(rs)-.16)/.3)*1.25*(1-(sim.pedal?1:0)):0,9,sdt),ca=.625+ck+turn,cc=Math.cos(ck),rock=(pu*.8+pd*.2)*.125*cc;P.crank.rotation.x=ca;this.b.rotation.z=rock;
     // ---- hips (h) and shoulders (s), measured from the cranks in a frame that only half follows the slope and leans less than the bike
     const h=V(0,.735,.345),s=V(0,.905,-.08),mix=(k,a,b,c,d)=>{h.y+=(a-h.y)*k;h.z+=(b-h.z)*k;s.y+=(c-s.y)*k;s.z+=(d-s.z)*k};mix(still,.75,.2,1.1,-.12);mix(pu,.735,.14,1.1,-.2);if(fp)mix(1,.5,.21,1.0,.03);
-    const by=(k,a,b,c,d)=>{h.y+=a*k;h.z+=b*k;s.y+=c*k;s.z+=d*k};by(br,-.03,.08,-.03,.07);by(steep,-.03,.03,-.05,.02);by(fast*Z,-.01,.01,-.035,0);by(lean,-.035,0,-.055,0);by(low,-.1,.04,-.17,.02);by(air,.045,-.01,.09,-.01);by(fight*Z,.01,-.03,.09,.01);
+    const by=(k,a,b,c,d)=>{h.y+=a*k;h.z+=b*k;s.y+=c*k;s.z+=d*k};by(br,-.03,.08,-.03,.07);by(steep,-.03,.03,-.05,.02);by(fast*Z,-.01,.01,-.035,0);by(lean,-.035,0,-.055,0);by(low,-.1,.04,-.17,.02);by(air,.045,-.01,.09,-.01);by(fight*Z,.01,-.03,.09,.01);by(ch,.05,.03,.17,.10);
     const hd=cap(hr.y,hr.y>0?.07:.16),sd=cap(this.sr,this.sr>0?.08:.21),right=V(Math.cos(yaw),0,Math.sin(yaw)),la=cap(hr.dot(right),.09)*.8,sway=Math.sin(this.t*1.7)*.003;h.z+=Math.max(0,-hd)*.3;h.y-=bb*.25;
     const jolt=cap(ro-rs,.5),dl=jolt+rs*.28,ds=jolt+rs*.14,e=clamp(th*(fp?1:.45)-pi,-.5,.6),X=V(1,0,0),Zz=V(0,0,1),up=V(0,1,0).applyQuaternion(Qi),g=V(0,1,0).applyAxisAngle(Zz,dl).applyAxisAngle(X,e);
     h.x=-Math.sign(rs)*lean*.035+(pu*.7+pd*.3)*cc*.03;s.x=pu*cc*.012;h.applyAxisAngle(Zz,dl).applyAxisAngle(X,e).add(BB).addScaledVector(up,hd+sway);h.x+=la;s.applyAxisAngle(Zz,ds).applyAxisAngle(X,e).add(BB).addScaledVector(up,sd+sway);s.x+=la*.6;
@@ -135,6 +135,8 @@ class Rider{
         elbow:V(k*.9,.4+out*.5+bf*5+low*.15-pu*.25-still*.35,.12),foot:pp.add(V(0,.117,-.085).applyQuaternion(fq)),knee:V(k*(.62+inn*.75+low*.2+bb*4-pu*.42-fp*.3),.3,-1),footQ:fq}}
     // Superman stretches out behind the bike
     if(tr>0)for(const n of'LR'){const k=n==='R'?1:-1,q=o[n];q.foot.lerp(V(k*.2,1.36,1.75),tr);q.knee.lerp(V(0,-1,0),tr);q.footQ.slerp(FLIP.clone().multiply(eul(1.7,0,0)),tr);q.stand=1-tr}
+    // over the line: one fist in the air
+    if(ch>.01&&!act){const q=o.R,p=Math.sin(this.t*8.5)*.07*ch;q.off=smooth(ch/.35);q.hold=1-q.off;q.fist=true;q.hand.lerp(V(.34,1.98+p,-.06),ch);q.elbow.lerp(V(1,.1,.25),q.off)}
     // fighting: wind up, strike, back to the bars
     let bd=null;const bat=A_&&A_.kind==='bat';this.batAt=null;
     if(act>0){const k=side;if(kick){const q=o[k>0?'R':'L'];q.foot.lerp(V(k*.42,.95,-.05),wi).lerp(V(k*1.12,1.02,-.12),hi);q.knee.lerp(V(k*.5,1,0),act);q.footQ.slerp(FLIP.clone().multiply(eul(-.3,-k*1.1,0)),hi);q.stand=1-act}

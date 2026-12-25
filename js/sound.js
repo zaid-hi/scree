@@ -20,7 +20,7 @@ class Snd{
   set(o){this.cfg=o;if(!this.c||!o)return;const t=this.c.currentTime,S=(g,v)=>g.gain.setTargetAtTime(v,t,.04),mu=o.music===undefined?.8:o.music;S(this.vol,o.mute||!o.vol?0:.95*(o.vol/.4)**1.4);S(this.bike,o.bike*o.bike);S(this.air,o.air*o.air);S(this.mus,mu*mu)}
   // ---- getting the recordings ready
   decode(n){const s=atob((window.SND||{})[n]||''),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);return new Promise((y,x)=>{const p=this.c.decodeAudioData(a.buffer,y,x);if(p&&p.catch)p.catch(()=>{})})}
-  async load(){const loops=['tyre','grit','wind','hub','amb','amb2'].filter(n=>(window.SND||{})[n]),shots=Object.keys(window.SND||{}).filter(n=>/\d$/.test(n)&&!/^(tune|amb)/.test(n)),m=this.m,L=this.L;
+  async load(){await window.SNDREADY;const loops=['tyre','grit','wind','hub','amb','amb2'].filter(n=>(window.SND||{})[n]),shots=Object.keys(window.SND||{}).filter(n=>/\d$/.test(n)&&!/^(tune|amb)/.test(n)),m=this.m,L=this.L;
     await Promise.all([...shots.map(async n=>{try{this.b[n]=await this.decode(n);const k=n.replace(/\d+$/,'');(this.sets[k]=this.sets[k]||[]).push(n)}catch(e){}}),...loops.map(async n=>{try{this.b[n]=this.wrap(await this.decode(n),n==='hub'?.15:.7)}catch(e){}})]);
     for(const k in this.sets)this.sets[k].sort();if(this.sets.land)this.sets.bump=this.sets.land.slice(0,3);
     L.tyre=this.loop('tyre',this.bike,m.tyre[2]);L.grit=this.loop('grit',this.bike,m.loose[3]);L.wind=this.loop('wind',this.air,m.wind[1],[-.5,.5]);L.hub=this.loop('hub',this.bike,2400);

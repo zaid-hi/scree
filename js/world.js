@@ -12,8 +12,8 @@ float fd=length(vFogP);float ff=1.-exp(-pow(fd*fogDensity,1.4));gl_FragColor.rgb
 #endif`;}
 
 const bytes=n=>{const b=atob(ASSETS[n]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ASSETS[n]=null;return u};
-const img=n=>new Promise((y,x)=>{const i=new Image();i.onload=()=>y(i);i.onerror=()=>x(new Error('image '+n));i.src='data:image/'+(n.endsWith('jpg')?'jpeg':'webp')+';base64,'+ASSETS[n];ASSETS[n]=null});
-const GLB={},glb=n=>GLB[n]||(GLB[n]=new Promise((y,x)=>new THREE.GLTFLoader().parse(bytes(n).buffer,'',y,x))); // read once: every rider shares the same shapes
+const img=n=>new Promise((y,x)=>{const i=new Image();i.onload=()=>i.decode().then(()=>y(i),()=>y(i));i.onerror=()=>x(new Error('image '+n));i.src='data:image/'+(n.endsWith('jpg')?'jpeg':'webp')+';base64,'+ASSETS[n];ASSETS[n]=null});
+const GLB={},glb=n=>GLB[n]||(GLB[n]=new Promise((y,x)=>new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(bytes(n).buffer,'',y,x))); // read once: every rider shares the same shapes
 let ANI=8;const TEXS={},tex=(n,srgb,rep=true)=>TEXS[n]||(TEXS[n]=tex1(n,srgb,rep)),tex1=async(n,srgb,rep)=>{const t=new THREE.Texture(await img(n));if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=ANI;t.needsUpdate=true;return t};
 const uTime={value:0};
 // ---- how each map looks. Only for the eye: nothing here is read by the bike
@@ -76,12 +76,12 @@ async function buildWorld(ren,scene,say){
   const dome=W.dome=new THREE.Mesh(new THREE.SphereGeometry(500,40,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:sky},k:{value:turn}},
     vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:THREE.ShaderChunk.fog_pars_fragment+`uniform sampler2D t;uniform float k;varying vec3 d;void main(){vec3 r=normalize(d);vec2 u=vec2(atan(r.z,r.x)/6.28318+.5-k,.5-asin(r.y)/3.14159);
-      ${MAPID==='forest'?`float l=dot(textureLod(t,u,6.5).rgb,vec3(.3,.6,.1));vec3 c=mix(vec3(.62,.72,.56),vec3(2.3,2.4,2.36),smoothstep(.0,.40,r.y+(l-.2)*.9));`:`vec3 c=textureLod(t,u,0.).rgb;c=c*${TRAIL.desert?'.92+pow(c,vec3(5.))*2.6':'1.05+pow(c,vec3(4.))*2.6'};`}gl_FragColor=vec4(mix(hazeColor(r),c,smoothstep(${TRAIL.sky[0].toFixed(3)},${TRAIL.sky[1].toFixed(3)},r.y)*${TRAIL.sky[2].toFixed(3)}),1.);}`}));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome);
+      ${MAPID==='forest'?`float l=dot(textureLod(t,u,2.5).rgb,vec3(.3,.6,.1));vec3 c=mix(vec3(.62,.72,.56),mix(vec3(1.75,1.9,1.9),vec3(.95,1.25,1.5),smoothstep(.25,.85,r.y)),smoothstep(.0,.40,r.y+(l-.2)*.9));`:`vec3 c=textureLod(t,u,0.).rgb;c=c*${TRAIL.desert?'vec3(1.35,1.22,1.08)+pow(c,vec3(5.))*2.6':'1.05+pow(c,vec3(4.))*2.6'};`}gl_FragColor=vec4(mix(hazeColor(r),c,smoothstep(${TRAIL.sky[0].toFixed(3)},${TRAIL.sky[1].toFixed(3)},r.y)*${TRAIL.sky[2].toFixed(3)}),1.);}`}));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome);
 
   // ---- ground: four scanned surfaces blended by height
   say('Laying the trail');
   const layer=async(c,size,srgb)=>{const cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d',{willReadFrequently:true}),d=new Uint8Array(size*size*16);
-    for(let i=0;i<4;i++){g.drawImage(await img(`g${i}_${c}.webp`),0,0,size,size);d.set(g.getImageData(0,0,size,size).data,i*size*size*4)}
+    const pics=await Promise.all([0,1,2,3].map(i=>img(`g${i}_${c}.webp`)));for(let i=0;i<4;i++){g.drawImage(pics[i],0,0,size,size);d.set(g.getImageData(0,0,size,size).data,i*size*size*4)}
     const t=new THREE.DataArrayTexture(d,size,size,4);t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=ANI;t.needsUpdate=true;return t};
   const gd=await layer('d',W.lite?1024:2048,true),gn=await layer('n',1024,false),gh=await layer('h',1024,false),nt=noiseTex(),nl=nt.clone();nl.anisotropy=1;nl.needsUpdate=true;
   const gm=new THREE.MeshStandardMaterial({roughness:1,metalness:0});

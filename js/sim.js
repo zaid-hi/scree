@@ -4,7 +4,7 @@ const TAU=Math.PI*2,turnsOf=a=>Math.round(a/TAU);
 class Sim{
   constructor(){this.ev=[];this.hp=100;this.bst=.35;this.style=0;this.reset(-6)}
   reset(s,e=0){if(s<0)this.oops=null;const y=T.ang(s),x=T.cx(s)+e/Math.cos(y);Object.assign(this,{s,x,y:T.g(x,s)-.05,vx:0,vs:0,vy:0,yaw:y,yr:0,pitch:Math.atan((T.g(T.cx(s+.6),s+.6)-T.g(T.cx(s-.6),s-.6))/1.2),pr:0,roll:0,steer:0,del:0,
-    cf:.05,cr:.05,pf:0,ph:0,nf:0,nr:0,air:0,airMax:0,ground:true,pre:0,lean:0,crash:0,why:'',v:0,vl:0,slip:0,skid:0,rough:0,hit:0,crank:0,spinF:0,spinR:0,ax:0,ay:0,pedal:0,lock:false,safe:s,landed:0,flip:0,flr:0,spin:0,spr:0,tr:0,tk:0,trT:0,wob:0,boosting:false,shield:1.6,last:null,bp:0,held:0,ks:s+1,kicked:'',lip:0,ps:s,high:0,room:0,fall:0,hurtT:0,absorb:0,preT:0,wobT:0,want:0,wantS:0,aut:null,auS:null,fix:0,rate:8.4})}
+    cf:.05,cr:.05,pf:0,ph:0,nf:0,nr:0,air:0,airMax:0,ground:true,pre:0,lean:0,crash:0,why:'',v:0,vl:0,slip:0,skid:0,rough:0,hit:0,crank:0,spinF:0,spinR:0,ax:0,ay:0,pedal:0,lock:false,safe:s,landed:0,flip:0,flr:0,spin:0,spr:0,tr:0,tk:0,trT:0,wob:0,boosting:false,shield:1.6,last:null,bp:0,held:0,ks:s+1,kicked:'',lip:0,ps:s,high:0,room:0,fall:0,hurtT:0,absorb:0,preT:0,wobT:0,want:0,wantS:0,aut:null,auS:null,fix:0,rate:8.4,fr:1})}
   left(){let t=.08;for(;t<2.6;t+=.04)if(this.y+this.vy*t-3.85*t*t<T.g(this.x+this.vx*t,this.s+this.vs*t))break;return t} // seconds until landing
   tap(k,now,dir){const a=this[k]===null?Math.round(now/TAU)*TAU:this[k],to=a+dir*TAU,need=Math.abs(to-now)-.9,t=this.left()-.22;if(t<=0||need/t>12.5)return;this[k]=to;this.rate=clamp(need/t,7.4,12.5);this.fix=1}
   // somebody hit us: sideways shove, wobble, damage
@@ -12,7 +12,7 @@ class Sim{
   wheel(x,s,sy,cy){const R=BK.R;let m=-1e9;for(let k=-3;k<=3;k++){const d=k*.085,h=T.h(x+sy*d,s+cy*d)-(R-Math.sqrt(R*R-d*d));if(h>m)m=h}return m}
   step(dt,inp){this.ai=inp.ai;
     const B=BK,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw);let v=this.vx*sy+this.vs*cy,vl=this.vx*cy-this.vs*sy;
-    const sp=Math.hypot(this.vx,this.vs);this.shield=Math.max(0,this.shield-dt);this.wob=Math.max(0,this.wob-dt*1.5);this.clock=(this.clock||0)+dt;this.hurtT=(this.hurtT||0)-dt;if(this.hurtT<0)this.hp=Math.min(100,this.hp+dt*11);if(this.last&&(this.last.t-=dt)<0)this.last=null;const lev=this.bp||0,sq=inp.brake&&!(inp.trick&&!this.ground);this.bp=sq?Math.min(1,lev+dt*(lev<.45?9:3.2)):Math.max(0,lev-dt*9);this.held=sq&&this.ground&&this.bp>=1?(this.held||0)+dt:0;this.wobT+=dt;this.steer+=(clamp(inp.steer+Math.sin(this.wobT*13)*this.wob*.5,-1.35,1.35)-this.steer)*Math.min(1,dt*(inp.steer?inp.ai?9:lerp(9,5.2,smooth((sp-8)/7)):11)); // at speed the bars come round more gently, so a tap is a nudge
+    const sp=Math.hypot(this.vx,this.vs);this.shield=Math.max(0,this.shield-dt);this.wob=Math.max(0,this.wob-dt*1.5);this.clock=(this.clock||0)+dt;this.hurtT=(this.hurtT||0)-dt;if(this.hurtT<0)this.hp=Math.min(100,this.hp+dt*11);if(this.last&&(this.last.t-=dt)<0)this.last=null;const lev=this.bp||0,held=Math.abs(inp.steer)>.05;this.fr=inp.ai?1:held?Math.max(0,this.fr-dt*12):Math.min(1,this.fr+dt*1.5);const sq=inp.brake&&!(inp.trick&&!this.ground);this.bp=sq?Math.min(inp.soft||1,lev+dt*(lev<.45?9:3.2)):Math.max(0,lev-dt*9);this.held=sq&&this.ground&&this.bp>=1?(this.held||0)+dt:0;this.wobT+=dt;this.steer+=(clamp(inp.steer+Math.sin(this.wobT*13)*this.wob*.5,-1.35,1.35)-this.steer)*Math.min(1,dt*(inp.steer?inp.ai?9:lerp(8.5,5.2,smooth((sp-8)/7)):inp.ai?11:7)); // at speed the bars come round more gently, so a tap is a nudge
     const cp=Math.cos(this.pitch),sp_=Math.sin(this.pitch),leanT=inp.brake?-.09:this.ground?0:0;this.lean+=(leanT-this.lean)*dt*6;
     const a=B.a-this.lean,b=B.b+this.lean,W=[];let up=0,F=0,Lt=0,tq=0,yt=0,gl=0;
     for(const f of[1,0]){const o=(f?a:-b)*cp,wx=this.x+sy*o,ws=this.s+cy*o,h=this.wheel(wx,ws,sy,cy),c=h-(this.y+(f?a:-b)*sp_),pc=f?this.cf:this.cr,cv=pc<=0&&c>0?clamp(-this.vy+(f?-a:b)*this.pr*cp,-5,5):clamp((c-pc)/dt,-5,5);
@@ -22,10 +22,10 @@ class Sim{
     const wf=W[0],wr=W[1],on=wf.n+wr.n>0,e=Math.abs(T.e(this.x,this.s)),mu=B.mu*(TRAIL.grip||1)*(e<2.1?1:.78);
     // steering: turns input into front wheel angle, and steers into slides like a rider would
     const beta=Math.atan2(vl,Math.max(2,Math.abs(v))),maxA=10.5,L=B.a+B.b;
-    const look=T.ang(this.s+2+v*.42),dA=clamp(look-Math.atan2(this.vx,Math.max(.5,this.vs)),-.7,.7),let_go=Math.max(inp.ai?.5:0,1-Math.abs(this.steer)),free=inp.assist===false?0:let_go*0.88;
-    const te=T.e(this.x,this.s),corr=clamp(-(Math.abs(T.kap(this.s))>.012?Math.sign(te)*Math.max(0,Math.abs(te)-1.5)*2:te)*.05,-.16,.16)*let_go;
-    let want=this.steer*Math.min(.55,(L*maxA/(v*v+3)+maxA/105)*(1-this.bp*0.6))+(dA*1.05+corr)*free*Math.min(.5,L/Math.max(2.2,v*.62));
-    want+=beta*1.0;want-=this.yr*.018;this.del+=(clamp(want,-.62,.62)-this.del)*Math.min(1,dt*22);
+    const look=T.ang(this.s+2+v*.42),dA=clamp(look-Math.atan2(this.vx,Math.max(.5,this.vs)),-.7,.7),let_go=Math.max(inp.ai?.5:0,1-Math.abs(this.steer)),free=inp.assist===false?0:let_go*0.88,ft=inp.ai?1:smooth(this.fr); // help fades back in after you let go, so it never undoes your steering
+    const te=T.e(this.x,this.s),corr=clamp(-(Math.abs(T.kap(this.s))>.012?Math.sign(te)*Math.max(0,Math.abs(te)-1.5)*2:te)*.05,-.16,.16)*let_go*ft;
+    let want=this.steer*Math.min(.55,(L*maxA/(v*v+3)+maxA/105)*(1-this.bp*0.6))+(inp.ai?(dA*1.05+corr)*free*Math.min(.5,L/Math.max(2.2,v*.62)):free*(L*T.kap(this.s+v*.12)+(clamp(dA,-.3,.3)*(.15+.45*ft)+corr)*Math.min(.5,L/Math.max(2.2,v*.62)))); // hands off, it follows the curve of the trail and drifts back to the middle
+    want+=beta*1.0;want-=this.yr*(inp.ai?.018:.05);this.del+=(clamp(want,-.62,.62)-this.del)*Math.min(1,dt*(inp.ai?22:18));
     this.pedal=0;this.boosting=!!inp.boost&&this.bst>0&&v>1;if(this.boosting)this.bst=Math.max(0,this.bst-dt/2.4);
     // brakes: each wheel gives what its tyre has left after cornering, so you can still steer. Holding on for a moment locks the back wheel.
     this.lock=this.held>.35&&v>2.5;let fb=0,cap=0;
@@ -58,12 +58,12 @@ class Sim{
       const hand=trick&&!this.fix,fw=hand?(inp.brake?1:0)-(inp.nose?1:0):0,sw=hand&&!fw?Math.sign(Math.abs(inp.steer)>.4?inp.steer:0):0,settle=(q,r)=>{const f=q/TAU,k=Math.floor(f),u=f-k,g=r>1?(u>.36?k+1:k):r<-1?(u<.64?k:k+1):Math.round(f);return clamp((g*TAU-q)*11,-10.5,10.5)};
       this.flr+=((fw?fw*8.4:this.aut!==null?clamp((this.aut-this.flip)*11,-this.rate,this.rate):settle(this.flip,this.flr))-this.flr)*Math.min(1,dt*13);this.spr+=((sw?sw*8.4:this.auS!==null?clamp((this.auS-this.spin)*11,-this.rate,this.rate):settle(this.spin,this.spr))-this.spr)*Math.min(1,dt*13);this.flip+=this.flr*dt;this.spin+=this.spr*dt;
       const pose=hand&&!fw&&!sw;this.tr=clamp(this.tr+(pose?dt*4.5:-dt*6),0,1);if(this.tr>.7)this.trT+=dt;
-      tq+=clamp((aim-this.pitch)*260,-140,140)-this.pr*38;const dy=Math.atan2(this.vx,Math.max(1,this.vs))-this.yaw;this.yr+=(dy*2.2+this.steer*(trick||this.auS!==null?0:1.0))*dt}
+      tq+=clamp((aim-this.pitch)*260,-140,140)-this.pr*38;const dy=Math.atan2(this.vx,Math.max(1,this.vs))-this.yaw;if(inp.ai)this.yr+=(dy*2.2+this.steer*(trick||this.auS!==null?0:1.0))*dt;else this.yr+=((clamp(dy,-.8,.8)+this.steer*(trick||this.auS!==null?0:.12))*30-this.yr*9.3)*dt} // in the air the bike lines up with where it is going, a touch towards the way you steer
     else{this.high=this.want=this.wantS=this.fix=0;this.aut=this.auS=null;tq-=this.pr*130;const q=Math.exp(-dt*12);this.tr=Math.max(0,this.tr-dt*8);if(this.ground){this.flip*=q;this.spin*=q}this.flr=this.spr=0}
     this.pr=clamp(this.pr+tq/15.5*dt,-7,7);this.pitch+=this.pr*dt;
     this.x+=this.vx*dt;this.s+=this.vs*dt;this.y+=this.vy*dt;
     // leaning
-    const rt=on?Math.atan2(gl,9.81)*1.02+this.steer*.06:this.steer*.28;this.roll+=(clamp(rt,-1.05,1.05)-this.roll)*Math.min(1,dt*(on?8:3.5));
+    const rt=on?Math.atan2(gl,9.81)*1.02+this.steer*.06+(inp.ai?0:clamp(inp.steer,-1,1)-this.steer)*.14:this.steer*.28;this.roll+=(clamp(rt,-1.05,1.05)-this.roll)*Math.min(1,dt*(on?inp.ai?8:7:3.5)); // the lean starts just before the turn
     // air time and landing
     const gsl=clamp((T.g(this.x+sy*.6,this.s+cy*.6)-T.g(this.x-sy*.6,this.s-cy*.6))/1.2,-1.25,1.25);if(on&&this.absorb>0){const q=Math.min(this.absorb,45*dt);this.vy+=q;this.absorb-=q}
     const was=this.ground;this.ground=on;if(!on){this.air+=dt;this.fall=this.vy}else{if(!was&&this.air>.16){this.airMax=this.air;const rel=this.fall-v*gsl;this.landed=Math.max(.01,-rel);this.touch(-rel)}else if(!was){this.flip-=turnsOf(this.flip)*TAU;this.spin-=turnsOf(this.spin)*TAU}this.air=0}

@@ -24,7 +24,7 @@ const MAPS={
     drop:[198,1.3],rollers:[[304,328,.4,8],[500,524,.45,8]],rootsAt:[],garden:[926,950],bats:[50,240,385,590,800,950],
     traps:[{k:'rock',s:55,e:-.85,why:'Greedy'},{k:'rock',s:163,e:1.05,why:'Inside line was taken'},{k:'rut',s:222,to:234,e:-.4,e2:-1.5,n:'Stuck in a rut'},{k:'boulder',s:346,from:-1,why:'Boulder had right of way'},{k:'weed',s:383,from:1},{k:'rock',s:547,e:1.25,why:'That rock was there first'},
       {k:'chase',s:598,to:656,why:'Flattened'},{k:'fall',s:763,from:-1},{k:'lip',s:818,side:-1,n:'Mind the step'},{k:'rock',s:977,e:1.05,why:'Same trick, new rock'},{k:'rock',s:1085,e:.9,why:'So close'}],
-    sun:[-.72,1.06,-.69],sunPx:.6074,sunCol:[1,.92,.79],sunI:9.5,haze:[.44,.385,.39],hazeSun:[1,.82,.62],fog:.00075,sky:[-.05,.06,1],shaft:.05,ex:1.22,env:2.6,grade:[.84,.16,.0],shaftCol:[1,.86,.66],cliff:7,rough:.05,
+    sun:[-.72,1.06,-.69],sunPx:.6074,sunCol:[1,.92,.79],sunI:9.5,haze:[.44,.385,.39],hazeSun:[1,.82,.62],fog:.00075,sky:[-.03,.30,1],shaft:.05,ex:1.22,env:2.6,grade:[.84,.16,.0],shaftCol:[1,.86,.66],cliff:7,rough:.05,
     tint:['1.22,1.02,.80','1.28,1.02,.74','1.35,1.15,.84','1.18,1.04,.86'],dust:[.66,.42,.25]},
   snow:{name:'Snow Peak',data:['s_ground','s_sky','trees','props'],snow:true,grip:.9,len:1160,
     bends:[[50,88,.6],[112,158,-1.15],[176,214,1.05],[296,334,-.9],[346,380,.8],[470,512,-.9],[530,570,1.1],[640,684,-1.15],[700,738,1.0],[826,868,-1.05],[884,922,1.15],[1048,1088,-.8]],

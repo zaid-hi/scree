@@ -38,7 +38,7 @@ class Cpu extends Local{
   constructor(scene,id){super(scene,id,CPUS[id-1]);this.grip=[8.3,7.7,7.1,8.0,7.4,7.9,6.9][id-1];this.lane=this.home=0;this.calm=1;this.cool=2;this.tagUp();this.ready=this.load();this.seen=new WeakMap()}
   spots(h){if(!this.seen.has(h))this.seen.set(h,Math.random()<(h.p.t>1.5?.75:.4));return this.seen.get(h)} // some of them notice a trap you placed, most do not
   start(e,s){super.start(e,s);this.gone=this.goneT=this.honk=this.gap=0;this.lane=this.home=e;this.cool=2+Math.random()*2}
-  think(dt,me,fight,go){const m=this.sim;if(!go)return{steer:0};if(this.done)return{steer:0,brake:true};const free=me===m,gap=free?0:m.s-me.s;this.cool-=dt;
+  think(dt,me,fight,go){const m=this.sim;if(!go)return{steer:0};if(this.done)return rollOut(m);const free=me===m,gap=free?0:m.s-me.s;this.cool-=dt;
     const near=!free&&!me.crash&&Math.abs(gap)<7;const goal=near&&this.cool<.6?clamp(T.e(me.x,me.s)+(T.e(m.x,m.s)<T.e(me.x,me.s)?-.95:.95),-1.7,1.7):m.s<40?this.home*(m.s<6?1:Math.min(1,1.15/Math.abs(this.home||1))):[-.5,.5,0,-.95,.95,-.25,.25][this.id-1];const jump=TRAIL.lips.some(l=>m.s>l-30&&m.s<l+2);let ln=this.fetch(T.dodge(m.s,clamp(goal,-1.25,1.25)*(jump?.3:1)),jump);for(const h of T.extra)if(m.s>h.a-20&&m.s<h.a+1.5&&ln>h.lo-.5&&ln<h.hi+.5&&this.spots(h))ln=Math.abs(h.lo-.55)<Math.abs(h.hi+.55)?h.lo-.55:h.hi+.55;this.lane+=(clamp(ln,-1.7,1.7)-this.lane)*Math.min(1,dt*2.4); // ease around things instead of swerving
     if(this.cool<0&&m.ground)for(const sd of[1,-1]){const f=fight.find(this,sd);if(f){if(f.B instanceof Cpu&&Math.random()<.75){this.cool=1.2;break}fight.swing(this,sd);this.cool=(1.3+Math.random()*2)*this.calm;break}}
     const i=botIn(m,{ai:1,lane:this.lane,grip:this.grip,top:gap>14?gap>32&&!TRAIL.gaps.some(j=>m.s>j[0]-65&&m.s<j[0]+j[1]+j[3])?gap>95?2.8:gap>55?4.6:7:9.5:gap>5?12.5:99}); // far ahead they soft pedal, so there is always somebody to race
@@ -56,7 +56,7 @@ class Ghost extends Racer{ // a friend, drawn a tenth of a second behind so the 
   tick(dt,show){const B=this.buf,on=!!(show&&B.length&&this.rd&&!(this.gone&&(this.goneT+=dt)>1.6));this.show(on);if(!on)return;
     const rt=performance.now()-this.off-(this.late||110);while(B.length>2&&B[1].t<rt)B.shift();const a=B[0],b=B[1]||a,o=this.view,far=Math.abs(b.d[1]-a.d[1])>5;let k=b===a?0:clamp((rt-a.t)/(b.t-a.t),0,1);if(far)k=k<1?0:1;VK.forEach((n,i)=>o[n]=Math.abs(b.d[i]-a.d[i])>3&&n!=='s'&&n!=='x'?b.d[i]:lerp(a.d[i],b.d[i],k));
     const l=k<1?a:b,ex=clamp((rt-b.t)/1000,0,.25);if(ex>0&&!(b.f&4)){o.x+=o.vx*ex;o.s+=o.vs*ex;if(b.f&1)o.y=Math.max(o.y,T.g(o.x,o.s)-.1)}
-    o.ground=!!(l.f&1);o.pedal=l.f&2?1:0;o.crash=l.f&4?1:0;this.bat=l.f&128?1:0;
+    o.ground=!!(l.f&1);o.pedal=l.f&2?1:0;o.crash=l.f&4?1:0;o.cheer=l.f&8?1:0;this.bat=l.f&128?1:0;
     const at=l.f&48;if(at&&!this.was)this.atk=mkAtk(at&32?1:-1,l.f&128?'bat':l.f&64?'kick':'punch');this.was=at;if(this.atk&&(this.atk.t+=dt)>this.atk.d)this.atk=null;this.draw(o,!!o.crash,Math.min(dt,.05))}
 }
 const mkAtk=(side,kind)=>({side,kind,t:0,d:kind==='punch'?.46:.6,at:kind==='punch'?.15:.22,hit:0});
