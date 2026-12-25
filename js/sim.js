@@ -24,7 +24,8 @@ class Sim{
     const beta=Math.atan2(vl,Math.max(2,Math.abs(v))),maxA=10.5,L=B.a+B.b;
     const look=T.ang(this.s+2+v*.42),dA=clamp(look-Math.atan2(this.vx,Math.max(.5,this.vs)),-.7,.7),let_go=Math.max(inp.ai?.5:0,1-Math.abs(this.steer)),free=inp.assist===false?0:let_go*0.88,ft=inp.ai?1:smooth(this.fr); // help fades back in after you let go, so it never undoes your steering
     const te=T.e(this.x,this.s),corr=clamp(-(Math.abs(T.kap(this.s))>.012?Math.sign(te)*Math.max(0,Math.abs(te)-1.5)*2:te)*.05,-.16,.16)*let_go*ft;
-    let want=this.steer*Math.min(.55,(L*maxA/(v*v+3)+maxA/105)*(1-this.bp*0.6))+(inp.ai?(dA*1.05+corr)*free*Math.min(.5,L/Math.max(2.2,v*.62)):free*(L*T.kap(this.s+v*.12)+(clamp(dA,-.3,.3)*(.15+.45*ft)+corr)*Math.min(.5,L/Math.max(2.2,v*.62)))); // hands off, it follows the curve of the trail and drifts back to the middle
+    this.td=Math.max(0,(this.td||0)-dt);const soft=inp.ai?0:smooth(this.td/.45); // just landed: the bars settle before they bite, so holding a key through a jump does not spin the bike round
+    let want=this.steer*(1-.75*soft)*Math.min(.55,(L*maxA/(v*v+3)+maxA/105)*(1-this.bp*0.6))+(inp.ai?(dA*1.05+corr)*free*Math.min(.5,L/Math.max(2.2,v*.62)):free*(L*T.kap(this.s+v*.12)+(clamp(dA,-.3,.3)*(.15+.45*ft)+corr)*Math.min(.5,L/Math.max(2.2,v*.62)))); // hands off, it follows the curve of the trail and drifts back to the middle
     want+=beta*1.0;want-=this.yr*(inp.ai?.018:.05);this.del+=(clamp(want,-.62,.62)-this.del)*Math.min(1,dt*(inp.ai?22:18));
     this.pedal=0;this.boosting=!!inp.boost&&this.bst>0&&v>1;if(this.boosting)this.bst=Math.max(0,this.bst-dt/2.4);
     // brakes: each wheel gives what its tyre has left after cornering, so you can still steer. Holding on for a moment locks the back wheel.
@@ -48,7 +49,7 @@ class Sim{
     if(wf.n>0&&v>5)for(const k of T.kicks){if(this.ks<k.s&&fs>=k.s&&fs<k.s+1){const fe=T.e(this.x+sy*a,fs);if(fe>k.lo&&fe<k.hi){this.vx+=cy*1.9*k.to;this.vs-=sy*1.9*k.to;this.yr+=1.5*k.to;this.vy+=.9;this.wob=1;this.hit=1;this.kicked=k.n}}}this.ks=fs;
     this.ax=F/B.m;this.ay=Lt/B.m;
     this.vx+=(sy*F+cy*Lt)/B.m*dt;this.vs+=(cy*F-sy*Lt)/B.m*dt;this.vy+=(up/B.m-(on?9.81:7.7))*dt;
-    this.yr+=(yt/13-this.yr*(on?3.0:.8))*dt;
+    this.yr+=(yt/13*(1-.5*soft)-this.yr*(on?3.0+6*soft:.8))*dt;
     if(on&&this.bp>0){const g=.3+.3*Math.abs(this.steer);if(Math.abs(beta)>g&&v>0)this.yr+=(beta-Math.sign(beta)*g)*90*dt;if(sp<4)this.yr*=1-Math.min(.5,dt*9*(1-sp/4))} // a skid swings out, but only so far
     if(cap>0&&sp<.7){const q=Math.max(0,1-6*this.bp*dt/Math.max(1e-6,Math.hypot(this.vx,this.vs)));this.vx*=q;this.vs*=q;this.yr*=q} // parked
     this.yaw+=this.yr*dt;
@@ -66,7 +67,7 @@ class Sim{
     const rt=on?Math.atan2(gl,9.81)*1.02+this.steer*.06+(inp.ai?0:clamp(inp.steer,-1,1)-this.steer)*.14:this.steer*.28;this.roll+=(clamp(rt,-1.05,1.05)-this.roll)*Math.min(1,dt*(on?inp.ai?8:7:3.5)); // the lean starts just before the turn
     // air time and landing
     const gsl=clamp((T.g(this.x+sy*.6,this.s+cy*.6)-T.g(this.x-sy*.6,this.s-cy*.6))/1.2,-1.25,1.25);if(on&&this.absorb>0){const q=Math.min(this.absorb,45*dt);this.vy+=q;this.absorb-=q}
-    const was=this.ground;this.ground=on;if(!on){this.air+=dt;this.fall=this.vy}else{if(!was&&this.air>.16){this.airMax=this.air;const rel=this.fall-v*gsl;this.landed=Math.max(.01,-rel);this.touch(-rel)}else if(!was){this.flip-=turnsOf(this.flip)*TAU;this.spin-=turnsOf(this.spin)*TAU}this.air=0}
+    const was=this.ground;this.ground=on;if(!on){this.air+=dt;this.fall=this.vy}else{if(!was&&this.air>.16){this.airMax=this.air;this.td=Math.max(this.td||0,Math.min(.45,this.air*1.5));const rel=this.fall-v*gsl;this.landed=Math.max(.01,-rel);this.touch(-rel)}else if(!was){this.flip-=turnsOf(this.flip)*TAU;this.spin-=turnsOf(this.spin)*TAU}this.air=0}
     this.hit=Math.max(this.hit*Math.exp(-dt*7),clamp((Math.max(wf.c,wr.c)-.13)*8,0,1.4));
     this.rough=lerp(this.rough,on?clamp((Math.abs(wf.n-450)+Math.abs(wr.n-450))/2600,0,1)*Math.min(1,sp/4):0,.03);
     this.v=v;this.vl=vl;this.slip=beta;this.spinF-=v*dt/B.R;if(!this.lock)this.spinR-=v*dt/B.R;
