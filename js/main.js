@@ -155,7 +155,7 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
     if(touch&&!keys.b&&!o.brake)o.pedal=true;o.trick=o.hop;return o};
   let bot=null;const started=()=>race?performance.now()>=goAt:cd<=0;
   // ---- camera: flies behind like the drones that film real races. It swings wide in corners, banks, floats, and already looks into the next bend
-  const FP=[.16,.075,-.19,79]; // helmet camera: back, up, tilt, field of view
+  const FP=[.115,.075,-.24,83]; // helmet camera: back, up, tilt, field of view
   const E3=new THREE.Euler(0,0,0,'YXZ'),Q3=new THREE.Quaternion(),ease=(k,dt)=>1-Math.exp(-dt*k),cp=new V3(),look=new V3(),rel=new V3(),off=new V3(),C={yaw:0,y:0,vy:0,r:3.4,pit:0,rol:0,hd:0,cy:0,sl:0,vs:0,ar:0,bk:0,ld:0},wr=a=>Math.atan2(Math.sin(a),Math.cos(a));let camCut=true,fov=66;
   // real knocks: every change in the bike's fall speed pushes a sprung head, so landings, roots and holes are felt and smooth ground is not
   const J={v:0,p:0,pv:0,y:0,yv:0,r:0,rv:0},knock=(V,dt)=>{const d0=camCut||trickOn(V)?0:clamp((V.vy||0)-J.v,-6,6),d=Math.abs(d0)>2?Math.sign(d0)*(2+(Math.abs(d0)-2)*.45):d0;J.v=V.vy||0;if(V.ground)J.pv-=d*.2,J.yv-=d*.8,J.rv+=d*.17*Math.sign(noise(uTime.value*5,21));
@@ -164,6 +164,26 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
     for(let i=0;i<n;i++)for(const k of['p','y','r']){J[k+'v']+=(-250*J[k]-damping*J[k+'v'])*h;J[k]+=J[k+'v']*h}J.p=clamp(J.p,-.05,.05);J.y=clamp(J.y,-.16,.12);J.r=clamp(J.r,-.03,.03);if(foc.sim.crash||!(dt>0))J.pv=J.yv=J.rv=J.p=J.y=J.r=0},trickOn=V=>Math.abs(V.flip||0)+Math.abs(V.spin||0)>.05;
   const snapCam=()=>{const sim=foc.sim;camCut=true;C.yaw=sim.yaw;C.y=sim.y;C.vy=0;C.pit=sim.pitch;C.rol=C.bk=C.ar=C.ld=0;C.r=3.4;C.hd=C.yaw;C.cy=C.y;C.vs=Math.abs(sim.v||0);C.sl=hill(sim.s);cp.set(sim.x-Math.sin(C.yaw)*3.4,sim.y+1.8,-sim.s+Math.cos(C.yaw)*3.4);look.set(sim.x,sim.y+1,-sim.s);fx.cut()};
   const hill=s=>clamp((T.g(T.cx(s+7),s+7)-T.g(T.cx(s-3),s-3))/10,-.6,.15);
+  // In a quick reversal the low grip can drop below the frame. Crouch just enough
+  // to clear the bottom edge, then rise gently without tilting the horizon.
+  const steer=bike.userData.P.steer,grips=[GRIPS.L,GRIPS.R];
+  let crouch=0;
+  function frameBars(dt,trick,roll){
+    if(camCut||trick>.05)crouch=0;
+    if(trick>.05)return;
+    const slope=.85*Math.tan(fov*(innerWidth<innerHeight?1.12:1)*Math.PI/360);
+    Q3.copy(cam.quaternion).invert();
+    let drop=0;
+    for(const grip of grips){
+      off.copy(grip).applyMatrix4(steer.matrixWorld).sub(cam.position).applyQuaternion(Q3);
+      drop=Math.max(drop,off.z*slope-off.y);
+    }
+    // Lean forward with the crouch to keep the shoulders behind the lens.
+    // This also brings the grips closer, so allow for that in the drop.
+    const forward=.28;
+    crouch=Math.min(.24,Math.max(drop/(1-forward*slope),crouch*Math.exp(-9*dt)));
+    cam.translateY(-crouch).translateZ(-forward*crouch).translateX(crouch*.42*clamp(roll*3,-1,1));
+  }
   function camera(dt){const V=foc.view,sim=foc.sim,man=foc.man,v=Math.abs(V.v||0),vsm=dt>0?ease(9,dt):0;kick=Math.max(0,kick-dt*3);sh=lerp(sh,(sim.ground&&!sim.crash?(sim.rough||0)*.15:0)+(sim.hit||0)*.22+(sim.boosting?.18:0),ease(6,dt));const sk=(sh+kick*1.6)*cfg.shake*2,n=(f,s)=>noise(uTime.value*f,s)*sk;heads();me.fp=first();
     if(mode==='menu'){const a=.28+1.5*Math.sin(uTime.value*.055),r=3.05;cam.position.set(V.x+Math.sin(a)*r,0,-V.s+Math.cos(a)*r);cam.position.y=Math.max(T.g(cam.position.x,-cam.position.z)+.35,V.y+.95+Math.sin(a*.7)*.2);cam.lookAt(V.x,V.y+.82,-V.s);cam.fov=46;if(innerWidth>760)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.17,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.2,innerWidth,innerHeight);cam.updateProjectionMatrix();return}
     cam.clearViewOffset();knock(V,dt);const kn=cfg.shake*2,trick=Math.abs(V.flip)+Math.abs(V.spin);
@@ -178,6 +198,7 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
       // Follow the downhill grade, but let the bars rise into view as the front wheel climbs a ramp.
       const pitch=C.pit*.8-Math.max(0,C.pit+.12)*.5;
       E3.set(FP[2]+pitch+(V.flip||0)+J.p*kn+n(7,1)*.012,-(y+(V.spin||0))+n(6,7)*.005,-C.bk+J.r*kn+n(7,4)*.012);Q3.setFromEuler(E3);if(camCut||trick>.05)cam.quaternion.copy(Q3);else cam.quaternion.slerp(Q3,ease(14,dt));fov=lerp(fov,Math.min(90,FP[3]+v*.4+(sim.boosting?6:0)),ease(3,dt));
+      frameBars(dt,trick,V.roll);
       // keep the outside camera just behind the helmet, so a crash pulls back from here and not from where it was last used
       C.yaw=C.hd=V.yaw;C.r=1.7;C.cy=V.y;C.sl=hill(V.s);C.vs=v;C.ld=0;C.fp=true;cp.set(cam.position.x-Math.sin(V.yaw)*1.2,cam.position.y+.5,cam.position.z+Math.cos(V.yaw)*1.2);look.set(cam.position.x+Math.sin(V.yaw),cam.position.y-.25,cam.position.z-Math.cos(V.yaw))}
     else{if(C.fp){C.fp=false;fx.cut()}const cr=!!sim.crash,slide=Math.atan2(V.vx,V.vs)-V.yaw,dir=V.yaw+(cr?0:wr(slide)*smooth((v-1)/2.5)),fl=cfg.shake*2,dr=(f,s)=>noise(uTime.value*f,s)*fl;C.yaw+=wr(dir-C.yaw)*ease(cr?4.6:3.6,dt);C.hd+=wr(dir-C.hd)*ease(6.5,dt);C.ld=lerp(C.ld,cr?0:clamp(wr(T.ang(V.s+5+v*.8)-T.ang(V.s)),-.6,.6)*smooth((v-2)/4)*.42,ease(3,dt));C.sl=lerp(C.sl,cr?0:hill(V.s),ease(2.5,dt));C.vs=lerp(C.vs,v,ease(1.5,dt));C.ar=lerp(C.ar,sim.ground?0:1,ease(4,dt));C.bk=lerp(C.bk,cr?0:C.rol*.34,ease(4,dt));C.cy=camCut?V.y:lerp(C.cy,V.y+clamp(C.vy,-7,5)/7*(.88-.5*C.ar),ease(7,dt));const tg=cr?man.userData.wp('Pelvis'):new V3(V.x,C.cy,-V.s);if(cr)C.y=C.cy=tg.y;C.r=lerp(C.r,cr?4.2:2.9+FAR[view]+v*.035+clamp((v-C.vs)*.16,-.35,.6)+(sim.boosting?.5:0)+(!sim.ground&&sim.high?.7:0),ease(3,dt));

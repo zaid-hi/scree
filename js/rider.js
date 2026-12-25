@@ -139,6 +139,8 @@ const HEL={p:new V3(-.103,.122,-.088),q:new THREE.Quaternion().setFromAxisAngle(
 // a value that eases to its target without a jerk, the same at any frame rate. S[i] is the value, S[i+1] its speed
 const ez=(S,i,to,w,dt)=>{const x=S[i]-to,e=Math.exp(-w*dt),k=(S[i+1]+w*x)*dt;S[i]=to+(x+k)*e;S[i+1]=(S[i+1]-w*k)*e;return S[i]};
 const cap=(x,l)=>l*Math.tanh(x/l),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),FLIP=eul(0,Math.PI,0),BB=raw(-.57,.785),HD=raw(.47,2.15),PED={R:raw(-.32,.605).sub(BB),L:raw(-.82,.965).sub(BB)};
+// Grip centres, relative to the steering pivot. Shared by the arm pose and helmet framing.
+const GRIPS={L:new V3(-.352,1.032,-.185).sub(HD),R:new V3(.352,1.032,-.185).sub(HD)};
 // a body turn from its left-hand side and its spine direction
 const axes=(l,u)=>{const x=l.clone().addScaledVector(u,-l.dot(u)).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,u,new V3().crossVectors(x,u)))};
 
@@ -181,7 +183,7 @@ class Rider{
     // ---- hands on the grips, feet on the pedals
     const rk=Q().setFromAxisAngle(Zz,rock),sq=rk.clone().multiply(P.steer.quaternion),o={pel:h,qp,qc,qh,chest:fp?s:null};
     for(const n of'LR'){const k=n==='R'?1:-1,out=Math.max(0,-k*rs),inn=Math.max(0,k*rs),heel=.17+br*.1+steep*.08+Math.max(0,-hd)*.9+low*.1+out*.3+air*-.05-pd*(.3+.2*Math.sin(ck+(k>0?0:Math.PI))),fq=FLIP.clone().multiply(eul(-heel,-k*.13,0));P['ped'+n].rotation.x=heel*.5-ca;
-      const pp=PED[n].clone().applyAxisAngle(X,ca).add(BB);pp.x+=k*.105;pp.applyQuaternion(rk);o[n]={hand:V(k*.352,1.032,-.185).sub(HD).applyQuaternion(P.steer.quaternion).add(HD).applyQuaternion(rk),gripF:V(0,-.52,-.85).normalize().applyQuaternion(sq),gripA:V(k,0,0).applyQuaternion(sq),off:0,hold:1,stand:1,
+      const pp=PED[n].clone().applyAxisAngle(X,ca).add(BB);pp.x+=k*.105;pp.applyQuaternion(rk);o[n]={hand:GRIPS[n].clone().applyQuaternion(P.steer.quaternion).add(HD).applyQuaternion(rk),gripF:V(0,-.52,-.85).normalize().applyQuaternion(sq),gripA:V(k,0,0).applyQuaternion(sq),off:0,hold:1,stand:1,
         elbow:V(k*(fp?.9:1),(fp?.4:.34)+out*.5+bf*5+low*.15+tk*.15-pu*.25-still*.3,.12),foot:pp.add(V(0,.117,-.085).applyQuaternion(fq)),knee:V(k*(.62+inn*.75+low*.2+tk*.3+bb*4-pu*.42-fp*.3),.3,-1),footQ:fq}}
     // Superman stretches out behind the bike
     if(tr>0)for(const n of'LR'){const k=n==='R'?1:-1,q=o[n];q.foot.lerp(V(k*.2,1.36,1.75),tr);q.knee.lerp(V(0,-1,0),tr);q.footQ.slerp(FLIP.clone().multiply(eul(1.7,0,0)),tr);q.stand=1-tr}
