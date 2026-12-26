@@ -87,7 +87,23 @@ const LIGHT={
     for(let i=0;i<tw;i++){const a=R()*6.283,q=R()*.4,x=Math.cos(a)*q,z=Math.sin(a)*q,t=R()*6.283,l=.12+R()*.28,w=.0035+R()*.0035,k=.5+R()*.7;twig(x,z,t,l,w,k,.002);if(R()<.6)twig(x+Math.cos(t)*l*.42,z+Math.sin(t)*l*.42,t+(R()<.5?-1:1)*(.5+R()*.5),l*.42,w*.6,k,.004)}
     return S.done()}};
 
-async function buildWorld(ren,scene,say){
+// Some browsers accept resizeWidth but return the original. Never copy a
+// full-size bitmap into a smaller GPU layer, even after a context restore.
+async function squareImage(source,size){
+  const options={colorSpaceConversion:'none',premultiplyAlpha:'none'};
+  let image;
+  try{
+    image=await createImageBitmap(source,{...options,resizeWidth:size,resizeHeight:size,resizeQuality:'high'})
+  }catch(e){
+    image=source instanceof Blob?await createImageBitmap(source,options):source
+  }
+  if(image.width===size&&image.height===size)return image;
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,size,size);
+  image.close?.();return c
+}
+
+async function buildWorld(ren,scene,say,quality){
   const W={cells:[],upd:[]},R=rng(77);ANI=Math.min(8,ren.capabilities.getMaxAnisotropy());
   scene.fog=new THREE.FogExp2(new THREE.Color(...FOGCOL),TRAIL.fog);
   // ---- light
@@ -111,11 +127,34 @@ async function buildWorld(ren,scene,say){
   // ---- ground: four scanned surfaces blended by height
   say('Laying the trail');
   // straight from the picture file to the graphics card, one layer each, so no unpacked copy is made or kept. If the browser drops the graphics, they are read again
-  const layer=async(c,size,srgb)=>{const files=[0,1,2,3].map(i=>new Blob([bytes(`g${i}_${c}.webp`)],{type:'image/webp'})),t=new THREE.DataArrayTexture(null,size,size,4);
-    t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=ANI;t.source.dataReady=false;t.needsUpdate=true;
-    const fill=async()=>{const p=await Promise.all(files.map(f=>createImageBitmap(f,{colorSpaceConversion:'none'})));ren.initTexture(t);p.forEach((b,i)=>{t.generateMipmaps=i===3;ren.copyTextureToTexture(new THREE.Texture(b),t,null,new V3(0,0,i));b.close()})};
-    ren.domElement.addEventListener('webglcontextrestored',fill);await fill();return t};
-  const gd=await layer('d',W.lite?1024:2048,true),gn=await layer('n',1024,false),gh=await layer('h',1024,false),nt=noiseTex(),nl=nt.clone();nl.anisotropy=1;nl.needsUpdate=true;
+  const ground=[];
+  const layer=async(c,full,srgb)=>{
+    const files=[0,1,2,3].map(i=>new Blob([bytes(`g${i}_${c}.webp`)],{type:'image/webp'})),t=new THREE.DataArrayTexture(null,full,full,4);
+    t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=ANI;t.source.dataReady=false;
+    const fill=async small=>{
+      const size=small?full/2:full;
+      const images=await Promise.all(files.map(f=>small?squareImage(f,size):createImageBitmap(f,{colorSpaceConversion:'none'})));
+      try{
+        // Swap all four surfaces together so a ride never shows a half-filled trail.
+        t.dispose();t.image.width=t.image.height=size;t.needsUpdate=true;ren.initTexture(t);
+        images.forEach((b,i)=>{t.generateMipmaps=i===3;ren.copyTextureToTexture(new THREE.Texture(b),t,null,new V3(0,0,i))})
+      }finally{for(const b of images)b.close?.()}
+    };
+    ground.push(fill);await fill(quality===0);return t
+  };
+  const gd=await layer('d',2048,true),gn=await layer('n',1024,false),gh=await layer('h',1024,false),nt=noiseTex(),nl=nt.clone();nl.anisotropy=1;nl.needsUpdate=true;
+  // Serialize changes to avoid decoding several sets when the buttons are tapped rapidly.
+  let low=quality===0;
+  W.textureReady=Promise.resolve();
+  W.textureQuality=(q,restore=false)=>{
+    const small=q===0;
+    if(low===small&&!restore)return;
+    low=small;
+    W.textureReady=W.textureReady.then(async()=>{
+      for(const fill of ground){if(small!==low)return;await fill(small)}
+    }).catch(e=>console.warn('Texture refresh failed',e))
+  };
+  ren.domElement.addEventListener('webglcontextrestored',()=>W.textureQuality(low?0:2,true));
   const snow_=TRAIL.snow,gm=new THREE.MeshStandardMaterial({roughness:1,metalness:0});
   gm.onBeforeCompile=s=>{s.uniforms.gd={value:gd};s.uniforms.gn={value:gn};s.uniforms.gh={value:gh};s.uniforms.nt={value:nt};s.uniforms.nl={value:nl};
     s.vertexShader='uniform sampler2D nl;attribute vec4 mixw,trl;varying float vMac;varying vec4 vMix,vTr;varying vec3 vWp;varying vec3 vWn;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMix=mixw;vTr=trl;vMac=textureLod(nl,position.xz/29.,0.).r;vWp=position;vWn=normal;');
