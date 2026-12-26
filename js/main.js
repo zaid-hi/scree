@@ -7,16 +7,20 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
   await Promise.all(parts.map(n=>get(n).then(()=>bar(++k/parts.length*.6))));window.SNDREADY=OLDS.includes(MAPID)?0:Promise.all(['snd','snd_'+MAPID].map(n=>get(n).catch(()=>{}))); // nothing makes a sound before the first click, so the recordings come last
   const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance',stencil:false});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.NoToneMapping;ren.info.autoReset=false;
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(66,1,.06,620);let st=.6;
-  const world=await buildWorld(ren,scene,async t=>{await say(t);bar(st+=.05)});
+  // Pick the initial detail before decoding the first trail texture.
+  let saved={};try{saved=JSON.parse(localStorage.getItem('scree-real')||'{}')||{}}catch(e){}
+  const touch=matchMedia('(pointer:coarse)').matches;
+  let auto=![0,1,2].includes(saved.q),q=auto?(touch?0:2):saved.q;
+  const world=await buildWorld(ren,scene,async t=>{await say(t);bar(st+=.05)},q);
   // the graphics card needs a program for every kind of surface. Asking for all of them at once lets it work on many side by side, and none is left for the first ride
   const fx=new FX(ren,scene,cam,world.sun),warm=()=>{ren.setRenderTarget(fx.a);ren.compile(scene,cam);ren.setRenderTarget(null)};warm();
   await say('Getting on the bike');await buildBat();const bike=await buildBike(),man=await buildRider();
   const bits=new Bits(scene),snd=new(OLDS.includes(MAPID)?SndOld:Snd)(),me=new Local(scene,0,'You').wear(bike,man),sim=me.sim,rd=me.rd,V=me.view,bats=new Pickups(scene),boosts=new Boosts(scene,world),tracks=TRAIL.snow?new Tracks(scene):null,traps=new Traps(scene,world),reel=new Reel(),player=new Player(reel,{cam,snd,fx,traps}),rank=new Hud(),run=new Run(),best=new Best(scene,MAPID);let foc=me; // foc: whoever the camera follows
   // ---- saved choices
-  const cfg={vol:.4,music:.8,bike:1,air:.8,shake:.5,sens:1,blur:.6,mute:false,ghost:true};let saved={};try{saved=JSON.parse(localStorage.getItem('scree-real')||'{}')||{}}catch(e){}
+  const cfg={vol:.4,music:.8,bike:1,air:.8,shake:.5,sens:1,blur:.6,mute:false,ghost:true};
   let inn='';try{inn=sessionStorage.getItem('scree-in')||''}catch(e){}
   const save=o=>{Object.assign(saved,o);try{localStorage.setItem('scree-real',JSON.stringify(saved))}catch(e){}};if(!saved.snd3)for(const k of['vol','music','bike','air','mute'])delete saved[k];if(saved.v2)for(const k in cfg)if(typeof saved[k]===typeof cfg[k])cfg[k]=saved[k];for(const k of['vol','music','bike','air','mute'])if(typeof saved[k]===typeof cfg[k])cfg[k]=saved[k];save({v2:1,snd3:1});
-  let mode='menu',view=saved.view>0&&saved.view<4?saved.view|0:0,time=0,ended=0,fails=0,topV=0,airBest=0,auto=!(saved.q>=0),q=saved.q>=0?saved.q:2,rivals=[0,3,7].includes(saved.rivals)?saved.rivals:saved.rivals===false?0:3,scale=1,slow=0,sh=0,open=false,demo=0,ts=1,slowT=0,cd=0,clk=0;const keys={};snd.cfg=cfg;
+  let mode='menu',view=saved.view>0&&saved.view<4?saved.view|0:0,time=0,ended=0,fails=0,topV=0,airBest=0,rivals=[0,3,7].includes(saved.rivals)?saved.rivals:saved.rivals===false?0:3,scale=1,slow=0,sh=0,open=false,demo=0,ts=1,slowT=0,cd=0,clk=0;const keys={};snd.cfg=cfg;
   const fmt=t=>(t/60|0)+':'+(t%60).toFixed(2).padStart(5,'0'),bestK='best_'+MAPID;
   // ---- fastest times and open rooms (js/hub.js). With ?t=1 a separate practice board is used
   const hub=new Hub({space:test?QS.get('space')||'scree-test':undefined,onScores:m=>{if(m===MAPID)times.draw()},onRooms:()=>{if(!$('room').hidden)lobby()}}),times=new Board($('board'),hub,MAPID,{title:'Fastest on '+MAP.name,onName:n=>{save({name:n});$('nm').value=n}});
@@ -148,7 +152,7 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
   addEventListener('keyup',e=>{if(e.code==='KeyR')heldR=0;if(map[e.code])lift(map[e.code])});addEventListener('blur',()=>{heldR=0;for(const k in keys)keys[k]=0});
   document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k,f=v=>e=>{e.preventDefault();if(k==='q'||k==='e'){if(v)hitKey(k==='q'?-1:1)}else if(k==='horn'){if(v)honk()}else {if(v&&k==='h'&&sim.crash>.3)up=1;v?press(k):lift(k)}};b.onpointerdown=f(1);b.onpointerup=b.onpointercancel=b.onpointerleave=f(0)});
   addEventListener('contextmenu',e=>e.preventDefault());addEventListener('resize',size);
-  const touch=matchMedia('(pointer:coarse)').matches,pb={};
+  const pb={};
   const pad=()=>(navigator.getGamepads?[...navigator.getGamepads()]:[]).find(p=>p&&p.connected),
     padUp=()=>{const g=pad(),a=!!(g&&g.buttons[0]&&g.buttons[0].pressed);if(a&&!pb.a&&sim.crash>.3)up=1;pb.a=a}; // A gets you up after a fall, like Space
   const input=()=>{const g=pad(),o={steer:((keys.r?1:0)-(keys.l?1:0))*cfg.sens,pedal:!!keys.p,brake:!!keys.b&&!(keys.nb&&sim.ground),hop:!!keys.h,nose:!!keys.n,boost:!!keys.x};
