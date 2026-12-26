@@ -36,7 +36,7 @@ button:disabled{opacity:.55;cursor:default}#pos{position:fixed;left:28px;top:82p
 .tag{position:fixed;left:0;top:0;pointer-events:none;font-size:19px;line-height:1;padding:3px 8px 4px;font-weight:600;background:rgba(8,11,10,.5);border-radius:4px;white-space:nowrap}
 #load{position:fixed;inset:0;background:linear-gradient(20deg,#0a0d09f0 8%,#0a0d0966 45%,#0a0d0900 75%),var(--pic,none) center/cover #0e110d;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:clamp(24px,6vw,80px)}#load div{height:4px;background:#f1ece026;max-width:420px}#load p{color:var(--dim);font-size:22px}
 @media(pointer:coarse){.ride #touch{display:flex;position:fixed;inset:auto 0 0 0;padding:16px;gap:12px;align-items:flex-end}#touch i{flex:1}#touch span{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;flex:0 1 260px}#hint{bottom:auto;top:32%}#note{top:30%}#bars{bottom:auto;top:92px;left:16px;grid-template-columns:auto 110px;font-size:16px}#pos{top:20px!important;left:150px!important}#touch button{--b:min(76px,calc((100vw - 82px)/4));width:var(--b);height:var(--b);flex:none;padding:0;border-radius:50%;touch-action:none}#cog{top:78px;right:16px}#speed{bottom:auto;top:18px;right:20px}#sp{font-size:56px}dl{display:none}}
-@media(max-width:760px){#start>:last-child{margin-bottom:0}#start{width:100%;overflow-x:hidden}#start::before{width:100%;background:linear-gradient(0deg,#0a0d09f2 45%,#0a0d0900)}#start .pick{column-gap:10px}#start .seg button{padding:0 min(13px,2vw);min-width:40px}}@media(max-width:340px){#start .pick{grid-template-columns:min-content auto}#start .seg{flex-wrap:wrap}}
+@media(max-width:760px){#start>:last-child{margin-bottom:0}#start{width:100%;overflow-x:hidden}#start::before{width:100%}#start .pick{column-gap:10px}#start .seg button{padding:0 min(13px,2vw);min-width:40px}}@media(max-width:340px){#start .pick{grid-template-columns:min-content auto}#start .seg{flex-wrap:wrap}}
 @media(max-height:680px){#set p{position:sticky;bottom:-20px;z-index:1;margin-bottom:-20px;padding:8px 0 14px;background:#11150f;flex-wrap:nowrap;gap:8px}#set p button{min-height:46px;font-size:min(20px,4.8vw);padding:0 min(20px,2.8vw);white-space:nowrap}h1{font-size:72px}#start{gap:10px}dl{gap:1px;margin:0}}@media(max-height:560px){#end{gap:6px;padding:10px}#res{font-size:18px;gap:0}dl{display:none}h1{font-size:56px}#start{gap:8px}.panel>div{gap:2px 18px}.panel h2{font-size:34px;margin:0}#set p{margin-top:4px}}
 @media(max-height:680px){.panel>div{gap:3px 18px}.panel h2{font-size:40px;margin:0}}
 @media(max-height:680px) and (min-width:760px){#res{grid-auto-flow:column;grid-template-rows:repeat(4,auto);column-gap:36px;min-width:0}#res li{min-width:320px}}
@@ -130,5 +130,18 @@ button:disabled{opacity:.55;cursor:default}#pos{position:fixed;left:28px;top:82p
 @media(pointer:coarse) and (orientation:portrait) and (min-width:600px){#hd #hd-board{width:190px;height:168px}}
 @media(max-height:760px){#start{gap:11px}#lobby{gap:8px}#room h2{margin-bottom:8px}#lob{gap:6px 16px}#who{gap:0}}
 @media(pointer:coarse) and (orientation:landscape) and (max-width:800px){#hd-big em{display:none}}
+/* upright phones: the title sits over bright sky and snow, so the shade reaches the top */
+@media(max-width:760px) and (orientation:portrait){#start::before{background:linear-gradient(0deg,#0a0d09f2 45%,#0a0d09cc 80%,#0a0d0990)}}
+.by-touch{display:none}@media(pointer:coarse){.by-touch{display:revert}.by-keys{display:none}}
+/* narrow phones: each rider's trap and wins go under the name, and the pickers shrink to fit */
+@media(max-width:480px){
+  #who{gap:4px}#who li{grid-template-columns:14px minmax(0,1fr) auto;gap:0 8px;font-size:21px;line-height:1.2}
+  #who li span:nth-child(1){grid-area:1/2;overflow:hidden;text-overflow:ellipsis}#who li span:nth-child(4){grid-area:1/3}
+  #who li span:nth-child(2){grid-area:2/2}#who li span:nth-child(3){grid-area:2/3;text-align:right}
+  #lob{font-size:18px;column-gap:10px}#lob .seg button{padding:0 min(13px,2vw)}
+}
+@media(max-width:340px){#lob{grid-template-columns:min-content auto}#lob .seg button{padding:0 5px}}
+/* Settings: the closing buttons stay in reach when an upright phone is too short for the whole list */
+@media(max-width:480px) and (max-height:880px){#set p{position:sticky;bottom:-20px;z-index:1;margin-bottom:-20px;padding:8px 0 14px;background:#11150f;flex-wrap:nowrap;gap:8px}#set p button{min-height:46px;font-size:min(20px,4.8vw);padding:0 min(20px,2.8vw);white-space:nowrap}}
 /* lying phones: the buttons before the list of riders */
 @media(max-height:480px){#lobby>.row:not(.foot){order:-1}#end .big,#end .tall{min-height:46px;font-size:20px}#rt{font-size:48px}#rb,#rs{font-size:18px}}
