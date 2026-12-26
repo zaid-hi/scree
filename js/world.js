@@ -30,9 +30,27 @@ C.lights_fragment_end+='\nreflectedLight.indirectDiffuse*=cnA*vec3(1.06,1.,.82);
 const tall=(m,v='(instanceMatrix*vec4(transformed,0.)).y',at='#include <begin_vertex>')=>{if(!TRAIL.shade)return m;m.defines={...m.defines,TALL:''};const f=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{f.call(m,s,r);s.vertexShader='varying float vCh;\n'+s.vertexShader.replace(at,at+'\nvCh='+v+';')};const id=THREE.MathUtils.generateUUID();m.customProgramCacheKey=()=>id;return m};
 
 const bytes=n=>{const b=atob(ASSETS[n]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ASSETS[n]=null;return u};
-const img=n=>new Promise((y,x)=>{const i=new Image();i.onload=()=>i.decode().then(()=>y(i),()=>y(i));i.onerror=()=>x(new Error('image '+n));i.src='data:image/'+(n.endsWith('jpg')?'jpeg':'webp')+';base64,'+ASSETS[n];ASSETS[n]=null});
+async function img(file){
+  const i=new Image();i.src=URL.createObjectURL(file);
+  try{await i.decode();return i}finally{URL.revokeObjectURL(i.src)}
+}
 const GLB={},glb=n=>GLB[n]||(GLB[n]=new Promise((y,x)=>new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(bytes(n).buffer,'',y,x))); // read once: every rider shares the same shapes
-let ANI=8;const TEXS={},tex=(n,srgb,rep=true)=>TEXS[n]||(TEXS[n]=tex1(n,srgb,rep)),tex1=async(n,srgb,rep)=>{const t=new THREE.Texture(await img(n));if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=ANI;t.needsUpdate=true;return t};
+let ANI=8,lowTextures=false;
+const detailImages=[],TEXS={},tex=(n,srgb,rep=true)=>TEXS[n]||(TEXS[n]=tex1(n,srgb,rep));
+async function tex1(n,srgb,rep){
+  const file=new Blob([bytes(n)],{type:n.endsWith('jpg')?'image/jpeg':'image/webp'});
+  const original=await img(file),size=original.naturalWidth;
+  // Keep the skyline and distant tree atlases intact. Only shrink large squares.
+  const scaled=size>=1024&&size===original.naturalHeight;
+  const t=new THREE.Texture(scaled&&lowTextures?await squareImage(original,size/2):original);
+  if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=ANI;t.needsUpdate=true;
+  if(scaled)detailImages.push(async small=>{
+    if(t.image.width===(small?size/2:size))return;
+    const next=small?await squareImage(file,size/2):await img(file);
+    t.dispose();t.image.close?.();t.image=next;t.needsUpdate=true
+  });
+  return t
+}
 const uTime={value:0};
 // ---- how each map looks. Only for the eye: nothing here is read by the bike
 const LOOK={
@@ -104,6 +122,7 @@ async function squareImage(source,size){
 }
 
 async function buildWorld(ren,scene,say,quality){
+  lowTextures=quality===0;
   const W={cells:[],upd:[]},R=rng(77);ANI=Math.min(8,ren.capabilities.getMaxAnisotropy());
   scene.fog=new THREE.FogExp2(new THREE.Color(...FOGCOL),TRAIL.fog);
   // ---- light
@@ -144,17 +163,16 @@ async function buildWorld(ren,scene,say,quality){
   };
   const gd=await layer('d',2048,true),gn=await layer('n',1024,false),gh=await layer('h',1024,false),nt=noiseTex(),nl=nt.clone();nl.anisotropy=1;nl.needsUpdate=true;
   // Serialize changes to avoid decoding several sets when the buttons are tapped rapidly.
-  let low=quality===0;
   W.textureReady=Promise.resolve();
   W.textureQuality=(q,restore=false)=>{
     const small=q===0;
-    if(low===small&&!restore)return;
-    low=small;
+    if(lowTextures===small&&!restore)return;
+    lowTextures=small;
     W.textureReady=W.textureReady.then(async()=>{
-      for(const fill of ground){if(small!==low)return;await fill(small)}
+      for(const fill of [...ground,...detailImages]){if(small!==lowTextures)return;await fill(small)}
     }).catch(e=>console.warn('Texture refresh failed',e))
   };
-  ren.domElement.addEventListener('webglcontextrestored',()=>W.textureQuality(low?0:2,true));
+  ren.domElement.addEventListener('webglcontextrestored',()=>W.textureQuality(lowTextures?0:2,true));
   const snow_=TRAIL.snow,gm=new THREE.MeshStandardMaterial({roughness:1,metalness:0});
   gm.onBeforeCompile=s=>{s.uniforms.gd={value:gd};s.uniforms.gn={value:gn};s.uniforms.gh={value:gh};s.uniforms.nt={value:nt};s.uniforms.nl={value:nl};
     s.vertexShader='uniform sampler2D nl;attribute vec4 mixw,trl;varying float vMac;varying vec4 vMix,vTr;varying vec3 vWp;varying vec3 vWn;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMix=mixw;vTr=trl;vMac=textureLod(nl,position.xz/29.,0.).r;vWp=position;vWn=normal;');
