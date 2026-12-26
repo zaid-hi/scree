@@ -14,6 +14,18 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
   const world=await buildWorld(ren,scene,async t=>{await say(t);bar(st+=.05)},q);
   // the graphics card needs a program for every kind of surface. Asking for all of them at once lets it work on many side by side, and none is left for the first ride
   const fx=new FX(ren,scene,cam,world.sun),warm=()=>{ren.setRenderTarget(fx.a);ren.compile(scene,cam);ren.setRenderTarget(null)};warm();
+  // A later quality change must only resize targets owned by the new context.
+  let recovering=false;
+  ren.domElement.addEventListener('webglcontextlost',()=>{
+    recovering=true;
+    fx.ao.depthMipAtlas.releaseTarget();
+    for(const pass of [fx,fx.ao,fx.bloom,world.sun.shadow]){
+      for(const t of Object.values(pass).flat())if(t?.isWebGLRenderTarget)t.dispose()
+    }
+  });
+  ren.domElement.addEventListener('webglcontextrestored',async()=>{
+    await world.textureReady;fx.cut();recovering=false
+  });
   await say('Getting on the bike');await buildBat();const bike=await buildBike(),man=await buildRider();
   const bits=new Bits(scene),snd=new(OLDS.includes(MAPID)?SndOld:Snd)(),me=new Local(scene,0,'You').wear(bike,man),sim=me.sim,rd=me.rd,V=me.view,bats=new Pickups(scene),boosts=new Boosts(scene,world),tracks=TRAIL.snow?new Tracks(scene):null,traps=new Traps(scene,world),reel=new Reel(),player=new Player(reel,{cam,snd,fx,traps}),rank=new Hud(),run=new Run(),best=new Best(scene,MAPID);let foc=me; // foc: whoever the camera follows
   // ---- saved choices
@@ -259,7 +271,7 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
   function finish(){snd.finish();const old=saved[bestK]||0,nb=sim.s>=T.len&&(!old||time<old);if(nb&&!bot){save({[bestK]:time});hub.submit(MAPID,{name:saved.name,t:time})}results.set(myId(),time);if(race)net.out({k:'fin',t:+time.toFixed(3)});pop(fmt(time),nb&&old?(old-time).toFixed(2)+' s faster than your best':old&&!nb?(time-old).toFixed(2)+' s off your best':'');me.view.cheer=1;if(!race&&!bot&&sim.s>=T.len&&best.keep(run,time))best.load().then(()=>{best.show(false);warm()}).catch(()=>{});hints.off();$('vs').textContent='';$('rt').textContent=fmt(time);$('rb').textContent=nb?'Your best run so far':old?'Best '+fmt(old):'';$('rs').textContent=`${sim.style} trick points. Top speed ${Math.round(topV*3.6)} km/h. ${fails?fails+(fails>1?' falls':' fall'):'No falls'}. Longest jump ${airBest.toFixed(1)} s.${nb&&field.length?' New best time.':''}`;board();toEnd()}
   function toEnd(){setTimeout(()=>{if(ended&&mode==='ride'){document.body.className='end';mode='end';if(net.live)net.ready(3);board();$('re').focus()}},2600)}
   let lt=0,trial={a:0,was:0,t:0,lim:0,s:1,q:2};const S={fps:0};function frame(now){requestAnimationFrame(frame);let dt=(now-lt)/1000;lt=now;if(!(dt>0))return;if(dt>.25)dt=.016;S.fps=lerp(S.fps||60,1/dt,.05);
-    if(window.__hold)return;draw(Math.min(dt,.05));
+    if(window.__hold||recovering)return;draw(Math.min(dt,.05));
     // step quality down if the computer is struggling
     if(auto&&document.hasFocus()){trial.a=lerp(trial.a||dt,dt,.03);if(trial.t>0){if((trial.t-=dt)<=0){if(trial.a>trial.was*.93){trial.lim=trial.was*1.3;scale=trial.s;if(q!==trial.q)setQ(trial.q,true);size()}slow=0}}
       else{if(dt>Math.max(1/42,trial.lim))slow+=dt;else slow=Math.max(0,slow-dt*1.5);if(slow>2.5&&(scale>.75||q>0)){slow=0;trial={a:trial.a,was:trial.a,t:3,lim:trial.lim,s:scale,q};if(scale>.75)scale-=.13;else{scale=1;setQ(q-1,true)}size()}}}}

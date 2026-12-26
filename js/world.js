@@ -146,7 +146,7 @@ async function buildWorld(ren,scene,say,quality){
   // ---- ground: four scanned surfaces blended by height
   say('Laying the trail');
   // straight from the picture file to the graphics card, one layer each, so no unpacked copy is made or kept. If the browser drops the graphics, they are read again
-  const ground=[];
+  const ground=[],surfaces=[];
   const layer=async(c,full,srgb)=>{
     const files=[0,1,2,3].map(i=>new Blob([bytes(`g${i}_${c}.webp`)],{type:'image/webp'})),t=new THREE.DataArrayTexture(null,full,full,4);
     t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=ANI;t.source.dataReady=false;
@@ -159,7 +159,7 @@ async function buildWorld(ren,scene,say,quality){
         images.forEach((b,i)=>{t.generateMipmaps=i===3;ren.copyTextureToTexture(new THREE.Texture(b),t,null,new V3(0,0,i))})
       }finally{for(const b of images)b.close?.()}
     };
-    ground.push(fill);await fill(quality===0);return t
+    ground.push(fill);surfaces.push(t);await fill(quality===0);return t
   };
   const gd=await layer('d',2048,true),gn=await layer('n',1024,false),gh=await layer('h',1024,false),nt=noiseTex(),nl=nt.clone();nl.anisotropy=1;nl.needsUpdate=true;
   // Serialize changes to avoid decoding several sets when the buttons are tapped rapidly.
@@ -172,6 +172,12 @@ async function buildWorld(ren,scene,say,quality){
       for(const fill of [...ground,...detailImages]){if(small!==lowTextures)return;await fill(small)}
     }).catch(e=>console.warn('Texture refresh failed',e))
   };
+  // Release the renderer's old upload handles while their context is still lost.
+  // The compressed files and the current image sources stay available for recovery.
+  ren.domElement.addEventListener('webglcontextlost',()=>{
+    for(const t of surfaces)t.dispose();
+    for(const p of Object.values(TEXS))p.then(t=>t.dispose())
+  });
   ren.domElement.addEventListener('webglcontextrestored',()=>W.textureQuality(lowTextures?0:2,true));
   const snow_=TRAIL.snow,gm=new THREE.MeshStandardMaterial({roughness:1,metalness:0});
   gm.onBeforeCompile=s=>{s.uniforms.gd={value:gd};s.uniforms.gn={value:gn};s.uniforms.gh={value:gh};s.uniforms.nt={value:nt};s.uniforms.nl={value:nl};
