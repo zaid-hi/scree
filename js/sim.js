@@ -3,7 +3,7 @@ const BK={a:.638,b:.643,R:.352,m:92,k:8600,travel:.19,mu:1.2};
 const TAU=Math.PI*2,turnsOf=a=>Math.round(a/TAU);
 class Sim{
   constructor(){this.ev=[];this.hp=100;this.bst=.35;this.style=0;this.reset(-6)}
-  reset(s,e=0){if(s<0)this.oops=this.down=undefined;const y=T.ang(s),x=T.cx(s)+e/Math.cos(y);Object.assign(this,{s,x,y:T.g(x,s)-.05,vx:0,vs:0,vy:0,yaw:y,yr:0,pitch:Math.atan((T.g(T.cx(s+.6),s+.6)-T.g(T.cx(s-.6),s-.6))/1.2),pr:0,roll:0,steer:0,del:0,
+  reset(s,e=0){if(s<0){this.oops=undefined;this.falls=[];this.assisted=0}const y=T.ang(s),x=T.cx(s)+e/Math.cos(y);Object.assign(this,{s,x,y:T.g(x,s)-.05,vx:0,vs:0,vy:0,yaw:y,yr:0,pitch:Math.atan((T.g(T.cx(s+.6),s+.6)-T.g(T.cx(s-.6),s-.6))/1.2),pr:0,roll:0,steer:0,del:0,
     cf:.05,cr:.05,pf:0,ph:0,nf:0,nr:0,air:0,airMax:0,ground:true,pre:0,lean:0,crash:0,why:'',v:0,vl:0,slip:0,skid:0,rough:0,hit:0,crank:0,spinF:0,spinR:0,ax:0,ay:0,pedal:0,lock:false,safe:s,landed:0,flip:0,flr:0,spin:0,spr:0,tr:0,tk:0,trT:0,wob:0,boosting:false,shield:1.6,last:null,bp:0,held:0,ks:s+1,kicked:'',lip:0,ps:s,high:0,room:0,fall:0,hurtT:0,absorb:0,preT:0,wobT:0,want:0,wantS:0,aut:null,auS:null,fix:0,rate:8.4,fr:1})}
   // where a launch at this climb rate comes down, in metres along the trail
   fly(vy){let x=this.x,s=this.s,y=this.y,vx=this.vx,vs=this.vs;const h=.025;for(let t=0;t<4;t+=h){const q=1-.36*Math.hypot(vx,vs)/BK.m*h;vx*=q;vs*=q;vy-=7.7*h;x+=vx*h;s+=vs*h;y+=vy*h;if(t>.2&&y<T.g(x,s))break}return s}
@@ -86,7 +86,7 @@ class Sim{
     if(Math.abs(this.pitch)>1.35)this.fail('Over the bars');
     if(e>26)this.fail('Off the trail');if(T.base(this.s)-this.y>5.5)this.fail(e<3?'Missed the gap':'Over the edge');
     T.near(this.s,o=>{if(this.crash)return;for(const q of[.45,-.3]){const px=this.x+sy*q,ps=this.s+cy*q,dx=px-o.x,dz=ps-o.s,r=o.r+.24,dd=dx*dx+dz*dz;if(dd>r*r||this.y>o.y+o.h)continue;const l=Math.sqrt(dd)||.01,nx=dx/l,nz=dz/l,into=-((this.vx-(o.vx||0))*nx+(this.vs-(o.vs||0))*nz);
-      this.x+=nx*(r-l);this.s+=nz*(r-l);if(into>0){if(into>4.2){if(this.oops===o)this.safe=Math.max(this.safe,o.s+6);this.oops=o;this.fail(o.why)} // caught by the same thing twice: start past it
+      this.x+=nx*(r-l);this.s+=nz*(r-l);if(into>0){if(into>4.2){const again=this.oops===o;if(again&&this.ai)this.safe=Math.max(this.safe,o.s+6);this.oops=o;this.fail(o.why,again?o.s+6:0)} // caught by the same thing twice: start past it
         this.vx+=nx*into*1.15;this.vs+=nz*into*1.15;this.hit=1;this.yr+=(nx*cy-nz*sy)*1.2}}});
     // riders lean on each other rather than pass through
     if(this.others)for(const o of this.others){if(o.crash||o.x===undefined||Math.abs(o.y-this.y)>1)continue;const dx=this.x-o.x,ds=this.s-o.s,lon=dx*sy+ds*cy,lat=dx*cy-ds*sy,w=.62*(1-smooth((Math.abs(lon)-1)/.7));if(Math.abs(lat)>=w)continue;const p=(lat<0?-1:1)*(w-Math.abs(lat))*34*dt;this.vx+=cy*p;this.vs-=sy*p}
@@ -98,33 +98,48 @@ class Sim{
     this.flip=f;this.spin=q;if(Math.abs(f)>1.05){this.fail('Did not get the flip round');return}if(Math.abs(q)>1.05){this.fail('Landed sideways');return}
     let p=0;const n=[],x=k=>k>1?['','','Double ','Triple '][Math.min(3,k)]:'';if(nf){p+=500*Math.abs(nf)**1.4;n.push(x(Math.abs(nf))+(nf>0?'Backflip':'Frontflip'))}if(ns){p+=400*Math.abs(ns)**1.4;n.push(Math.abs(ns)*360+' spin')}if(this.trT>.18){p+=Math.min(600,this.trT*450);n.push('Superman')}
     if(!n.length&&this.air>.85){p+=this.air*120;n.push('Big air')}if(n.length){if(n.length>1)p*=1.5;const clean=Math.abs(f)<.3&&Math.abs(q)<.3&&rel<8;if(clean&&(nf||ns)){p*=1.25;n.push('clean landing')}if(this.tr>.6)this.wob=.8;p=Math.round(p/10)*10;this.style+=p;this.bst=Math.min(1,this.bst+p/1100);this.ev.push({k:'trick',n:n.join(' + '),p})}this.trT=0}
-  fail(w){
+  // clear: the first safe spot past something that has now caught you twice
+  fail(w,clear=0){
     if(this.crash)return;
     this.crash=.0001;
     this.why=w;
     this.safe=T.past(this.s,this.safe);
-    if(!this.ai)this.recoveryPoint();
+    if(!this.ai)this.recoveryPoint(clear);
   }
-  // The first fall or stall uses the normal checkpoint. Avoid repeating the
-  // same approach indefinitely when a rider gets stuck against a solid.
-  recoveryPoint(){
-    const previous=this.down;
-    this.down=this.s;
-    if(previous===undefined||Math.abs(this.s-previous)>=14)return;
-    let p=this.s+8;
-    for(const ramps of [TRAIL.jumps,TRAIL.gaps]){
-      for(const [start,run,,flat,landing] of ramps){
-        const lip=start+run,end=lip+flat+landing;
-        if(p<=start-12||p>=end)continue;
-        if(this.s<lip-1){
-          // After repeated falls on the approach, retry from the straight
-          // before the ramp instead of replaying the same long corner.
-          this.safe=Math.max(this.safe,Math.min(this.s-4,start-12));
-          return;
-        }
-        p=end+2;
-      }
+  // A long slide off the trail should not cost half a minute: start about 35 m
+  // back at most, or before the trap or ramp that is there.
+  notFarBack(){
+    let p=this.s-35;
+    for(let i=0;i<8;i++){
+      const was=p;
+      for(const j of TRAIL.jumps)if(p>j[0]-14&&p<j[0]+34)p=j[0]-14;
+      for(const j of TRAIL.gaps)if(p>j[0]-42&&p<j[0]+36)p=j[0]-42;
+      for(const h of T.hot)if(p>h.a-14&&p<h.b+8)p=h.a-14;
+      if(p===was)break;
     }
-    if(p>this.safe&&p<T.len-8)this.safe=T.past(p,p);
+    if(p>this.safe)this.safe=p;
+  }
+  // Where to start again after a fall or a stall. The first one at a place gets
+  // the normal checkpoint, the next moves you on. Every place is remembered for
+  // the whole run, so a fall somewhere else does not wipe it.
+  recoveryPoint(clear=0){
+    const s=this.s,ramps=[...TRAIL.jumps,...TRAIL.gaps].map(([start,run,,flat,land])=>({start,lip:start+run,far:start+run+flat,end:start+run+flat+land})).sort((a,b)=>a.start-b.start);
+    let p=Math.max(s+8,clear),ramp=null;
+    for(const r of ramps)if(p>r.start-12&&s<r.end){ramp=r;break}
+    const early=!!ramp&&s<ramp.lip-1,key=ramp?(early?'up':'over')+ramp.start:'';
+    let f=this.falls.find(f=>f.key===key&&(ramp||Math.abs(f.s-s)<14));
+    if(!f)this.falls.push(f={key,s,n:0});
+    f.n++;
+    if(f.n<2&&!clear)return this.notFarBack();
+    if(early&&f.n<3&&!clear){
+      // a second try from the straight before the ramp, if that is somewhere new
+      const to=Math.min(s-4,ramp.start-12);
+      if(to>this.safe+1){this.safe=to;return}
+    }
+    let skipped=false;
+    for(const r of ramps)if(p>r.start-12&&p<r.end){if(s<r.far)skipped=true;p=r.end+2}
+    if(p<=this.safe||p>=T.len-8)return;
+    this.safe=T.past(p,p);
+    if(skipped&&!this.assisted)this.assisted=1; // moved past a jump: this run cannot be a best time
   }
 }
