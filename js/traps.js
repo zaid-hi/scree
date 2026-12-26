@@ -8,7 +8,7 @@ const KIT=[ // traps you can place yourself
 const kitTrap=(i,s,e,own,name)=>{const K=KIT[i]||KIT[0],d=e<0?-1:1,w=name+(name==='Your own'?' ':"'s ")+K.n.toLowerCase();return{k:K.k,i,s,e:clamp(e,-1.35,1.35),side:d,from:K.k==='log'?-d:d,own,why:w,got:w}};
 class Traps{
   constructor(scene,world){this.R=rng(311);this.l=[];for(const q of TRAIL.traps||[])if(['log','branch','boulder','weed','chase','fall'].includes(q.k))this.make(q);
-    this.sims=new WeakMap();this.scene=scene;if(scene)this.build(scene).catch(e=>console.warn('traps',e));this.reset()}
+    this.sims=new WeakMap();this.scene=scene;if(scene)this.modelsReady=this.build(scene).catch(e=>console.warn('traps',e));this.reset()}
   make(q){const R=this.R,S=(x,s,r,h,why)=>{const o={x,s,r,y:0,h,why,own:q.own,vx:0,vs:0};T.addSolid(o);return o};
     // a ball: where it starts (metres across, metres down), how big, and its own clock offset
     const ball=(s,e,r,why)=>{const x=T.atE(s,e);return{s0:s,e0:e,s,e,x,y:0,vy:0,r,why,rx:0,rz:0,o:why?S(x,s,r*.82,r*1.55,why):null}};
