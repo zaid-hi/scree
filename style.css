@@ -145,3 +145,15 @@ button:disabled{opacity:.55;cursor:default}#pos{position:fixed;left:28px;top:82p
 @media(max-width:480px) and (max-height:880px){#set p{position:sticky;bottom:-20px;z-index:1;margin-bottom:-20px;padding:8px 0 14px;background:#11150f;flex-wrap:nowrap;gap:8px}#set p button{min-height:46px;font-size:min(20px,4.8vw);padding:0 min(20px,2.8vw);white-space:nowrap}}
 /* lying phones: the buttons before the list of riders */
 @media(max-height:480px){#lobby>.row:not(.foot){order:-1}#end .big,#end .tall{min-height:46px;font-size:20px}#rt{font-size:48px}#rb,#rs{font-size:18px}}
+
+/* Five course choices in the start menu and the host's room. */
+.pick .seg[aria-label="Map"]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:3px}
+#start .pick,#lob{grid-template-columns:max-content minmax(0,1fr);width:100%}
+.pick [aria-label="Map"] button{grid-column:span 2}
+.pick [aria-label="Map"] button:nth-last-child(-n+2){grid-column:span 3}
+#start [data-m],#lob [data-m2]{padding:0 4px;white-space:normal;line-height:1.05}
+#start .sub{max-width:100%}
+@media(max-width:490px){
+  #start .pick,#lob{grid-template-columns:min-content minmax(0,1fr)}
+  #start [data-m],#lob [data-m2]{font-size:16px}
+}

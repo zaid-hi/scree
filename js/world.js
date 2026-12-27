@@ -71,7 +71,7 @@ const LOOK={
     col:`diffuseColor.rgb*=mix(vec3(1.),vec3(.78,.83,.91),rut*.75)*mix(vec3(1.),vec3(.88,.895,.925)*(.92+.16*N2.r),pack);diffuseColor.rgb*=(.93+.14*N1.r)*.80;
       // wind ripples on the open slopes, and grains that catch the sun
       {float D=length(vViewPosition),o=smoothstep(2.6,4.2,al)*(1.-rk)*smoothstep(30.,9.,D)*smoothstep(.40,.62,N1.a);if(o>0.){float p=dot(q,vec2(13.,8.5))+N1.r*11.+N2.r*1.6,z=cos(p);rip=vec2(13.,8.5)/15.5*z*(.6+.4*z)*o*.16;}
-       if(D<11.){vec2 g=floor(q*170.),h=fract(sin(vec2(dot(g,vec2(12.99,78.23)),dot(g,vec2(39.35,11.13))))*43758.5);vec3 e=normalize(vViewPosition);glit=step(.9972,fract(h.x+e.x*2.3+e.y*1.7))*(.4+h.y)*smoothstep(11.,3.,D)*(1.-rk);}}`,rutN:1.7,nor:.95}}[MAPID];
+       if(D<11.){vec2 g=floor(q*170.),h=fract(sin(vec2(dot(g,vec2(12.99,78.23)),dot(g,vec2(39.35,11.13))))*43758.5);vec3 e=normalize(vViewPosition);glit=step(.9972,fract(h.x+e.x*2.3+e.y*1.7))*(.4+h.y)*smoothstep(11.,3.,D)*(1.-rk);}}`,rutN:1.7,nor:.95}}[PACK];
 // one small picture of noise, made here. r: soft blobs, g: how deep a tyre rut is, b: which way its side leans, a: finer blobs. For g and b, across = 3.2 m of trail, down = 38 m
 const noiseTex=()=>{const n=256,d=new Uint8Array(n*n*4),R=rng(91),lat=(P,sd)=>{const r=rng(sd),v=Float32Array.from({length:P*P},r);return(x,y)=>{const X=Math.floor(x),Y=Math.floor(y),u=smooth(x-X),w=smooth(y-Y),q=(i,j)=>v[((j%P)+P)%P*P+((i%P)+P)%P];return lerp(lerp(q(X,Y),q(X+1,Y),u),lerp(q(X,Y+1),q(X+1,Y+1),u),w)}},L=[4,8,16,32,64].map((p,i)=>lat(p,300+i)),L2=[8,16,32,64].map((p,i)=>lat(p,400+i));
   const wn=TRAIL.snow,G=Array.from({length:42},(_,i)=>({c:R(),a:wn?.03+R()*.17:.02+R()*(i<9?.08:.05),p:R()*6.283,b:(wn?.014:.008)+R()*(wn?.045:.03),q:R()*6.283,w:i<9?.010+R()*.009:.004+R()*.006,k:i<9?.40+R()*.45:.14+R()*.26,f:i<9?1+(R()*2|0):2+(R()*4|0),z:R()*6.283})),H=new Float32Array(n*n);
@@ -194,25 +194,25 @@ async function buildWorld(ren,scene,say,quality){
       vec4 w=vec4(dirt*(1.-rk),leaf*(1.-rk),green*(1.-rk),rk);vec2 dx=dFdx(q),dy=dFdy(q),rx=dFdx(ur),ry=dFdy(ur),a,b;vec3 h0=vec3(0.),h1=h0,h2=h0,h3=h0,c0=h0,c1=h0,c2=h0,c3=h0,n0=h0,n1=h0,n2=h0,n3=h0;
       if(w.x>=.02){a=dx/2.1;b=dy/2.1;vec3 u=vec3(u0,0);h0=textureGrad(gh,u,a,b).rgb;c0=textureGrad(gd,u,a,b).rgb*vec3(${TRAIL.tint[0]});n0=textureGrad(gn,u,a,b).xyz*2.-1.;}
       if(w.y>=.02){a=mat2(.8,.6,-.6,.8)*dx/1.5;b=mat2(.8,.6,-.6,.8)*dy/1.5;vec3 u=vec3(u1,1);h1=textureGrad(gh,u,a,b).rgb;c1=textureGrad(gd,u,a,b).rgb*vec3(${TRAIL.tint[1]});n1=textureGrad(gn,u,a,b).xyz*2.-1.;}
-      if(w.z>=.02){a=mat2(.6,-.8,.8,.6)*dx/2.7;b=mat2(.6,-.8,.8,.6)*dy/2.7;vec3 u=vec3(u2,2);h2=textureGrad(gh,u,a,b).rgb;c2=textureGrad(gd,u,a,b).rgb*vec3(${TRAIL.tint[2]});n2=textureGrad(gn,u,a,b).xyz*2.-1.;${MAPID==='forest'?'float un=texture2D(nl,q/13.).r*.55+N1.r*.45;c2=mix(c2,c2*mix(vec3(.34,.38,.34),vec3(1.10,.98,.80),smoothstep(.36,.62,un)),smoothstep(16.,52.,length(vViewPosition))*.9);':''}}
+      if(w.z>=.02){a=mat2(.6,-.8,.8,.6)*dx/2.7;b=mat2(.6,-.8,.8,.6)*dy/2.7;vec3 u=vec3(u2,2);h2=textureGrad(gh,u,a,b).rgb;c2=textureGrad(gd,u,a,b).rgb*vec3(${TRAIL.tint[2]});n2=textureGrad(gn,u,a,b).xyz*2.-1.;${PACK==='forest'?'float un=texture2D(nl,q/13.).r*.55+N1.r*.45;c2=mix(c2,c2*mix(vec3(.34,.38,.34),vec3(1.10,.98,.80),smoothstep(.36,.62,un)),smoothstep(16.,52.,length(vViewPosition))*.9);':''}}
       ${snow_?`if(w.w>=.02){ // bare rock: two sizes of the same scan, turned and mixed so nothing repeats, broken by ledges that hold snow
         vec2 ua=ur*.47,ub=mat2(.83,.56,-.56,.83)*ur*.92+vec2(.31,.57);float mk=smoothstep(.40,.60,texture2D(nl,ur*.61+.2).r);vec3 A=vec3(ua,3),E=vec3(ub,3);vec2 ax=rx*.47,ay=ry*.47,bx=mat2(.83,.56,-.56,.83)*rx*.92,by=mat2(.83,.56,-.56,.83)*ry*.92;
         h3=mix(textureGrad(gh,A,ax,ay).rgb,textureGrad(gh,E,bx,by).rgb,mk);c3=mix(textureGrad(gd,A,ax,ay).rgb,textureGrad(gd,E,bx,by).rgb,mk)*vec3(${TRAIL.tint[3]});n3=mix(textureGrad(gn,A,ax,ay).xyz,textureGrad(gn,E,bx,by).xyz,mk)*2.-1.;
         shelf=smoothstep(.50,.78,vWn.y+(N2.r-.5)*.5+(N1.a-.5)*.3)*(1.-smoothstep(.80,.95,vWn.y));c3*=.95;c3=mix(c3,vec3(.62,.67,.76)*(.86+.2*N2.r),shelf);
         // a dusting on top of every bump in the rock, thin and broken
-        float dust=smoothstep(.16,.52,n3.y+(h3.r-.45)*.7+(N2.r-.5)*.55)*(.55+.45*smoothstep(.10,.45,vWn.y));c3=mix(c3,vec3(.60,.65,.74)*(.88+.2*N2.r),dust*.8);}`:`if(w.w>=.02){vec3 u=vec3(ur,3);h3=textureGrad(gh,u,rx,ry).rgb;c3=textureGrad(gd,u,rx,ry).rgb*vec3(${TRAIL.tint[3]});n3=textureGrad(gn,u,rx,ry).xyz*2.-1.;${MAPID==='forest'?'c3=mix(vec3(dot(c3,vec3(.35,.45,.2)))*vec3(1.06,1.,.88),c3,.22);':''}}`}
+        float dust=smoothstep(.16,.52,n3.y+(h3.r-.45)*.7+(N2.r-.5)*.55)*(.55+.45*smoothstep(.10,.45,vWn.y));c3=mix(c3,vec3(.60,.65,.74)*(.88+.2*N2.r),dust*.8);}`:`if(w.w>=.02){vec3 u=vec3(ur,3);h3=textureGrad(gh,u,rx,ry).rgb;c3=textureGrad(gd,u,rx,ry).rgb*vec3(${TRAIL.tint[3]});n3=textureGrad(gn,u,rx,ry).xyz*2.-1.;${PACK==='forest'?'c3=mix(vec3(dot(c3,vec3(.35,.45,.2)))*vec3(1.06,1.,.88),c3,.22);':''}}`}
       vec4 hh=vec4(h0.r,h1.r*.9,h2.r,h3.r)+w*2.6;hh*=step(.02,w);float mxh=max(0.,max(max(hh.x,hh.y),max(hh.z,hh.w))-${TRAIL.snow?'.9':'.42'});hh=max(hh-mxh,0.);w=hh/(hh.x+hh.y+hh.z+hh.w);
       float mac=.62+.76*vMac;
       float rg=h0.g*w.x+h1.g*w.y+h2.g*w.z+h3.g*w.w,ao=h0.b*w.x+h1.b*w.y+h2.b*w.z+h3.b*w.w;
       diffuseColor.rgb=(c0*w.x+c1*w.y+c2*w.z+c3*w.w)*mix(1.,mac,${TRAIL.snow?'.25':'.6'})*mix(vec3(1.),vec3(${TRAIL.snow?'.86,.91,.97':'.60'}),vMix.w)*mix(.55,1.,ao);
       ${LOOK.col}`)
-     .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(clamp(rg,${snow_?'.74':'.55'},1.),.42,vMix.w*.75);`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.indirectSpecular*=${MAPID==='forest'?'.30*ao':'1.'};${snow_?'reflectedLight.directSpecular+=reflectedLight.directDiffuse*glit*7.;':''}`)
+     .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(clamp(rg,${snow_?'.74':'.55'},1.),.42,vMix.w*.75);`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.indirectSpecular*=${PACK==='forest'?'.30*ao':'1.'};${snow_?'reflectedLight.directSpecular+=reflectedLight.directDiffuse*glit*7.;':''}`)
      .replace('#include <normal_fragment_maps>',LOOK.norm||`
       vec3 nn=n0*w.x;n1.xy=n1.xy*mat2(.8,.6,-.6,.8);n2.xy=n2.xy*mat2(.6,-.8,.8,.6);
       nn+=n1*w.y+n2*w.z+n3*w.w;${snow_?'nn.xy+=vec2(rip.x,-rip.y);':''}vec3 Ng=normalize(vWn);normal=normalize((viewMatrix*vec4(normalize(Ng+vec3(nn.x,0.,-nn.y)*${LOOK.nor.toFixed(2)}+vec3(sqrt(1.-vTr.y*vTr.y),0.,vTr.y)*(RT.b-.5)*step(.001,rut)*${LOOK.rutN.toFixed(2)}*min(1.,rut*3.)${snow_?'+vec3(0.,1.3*shelf*w.w,0.)':''}),0.)).xyz);`)};
   const {O,C,H,cxA,N,S0,ds}=T,per=80,dry=TRAIL.desert,snow=TRAIL.snow,gms=[];
   // the worn line: wanders a little, swings to the outside in corners, and opens up to the whole width at ramps, landings, rock traps and the start
-  const near=(s,a,b,f=3)=>smooth((s-a+f)/f)*smooth((b+f-s)/f),wide=s=>{let o=Math.max(near(s,-60,9),near(s,D_.len-10,D_.len+60));for(const j of D_.jumps)o=Math.max(o,near(s,j[0]-1,j[0]+j[1]+j[3]+j[4]-2));for(const j of D_.gaps)o=Math.max(o,near(s,j[0]-1,j[0]+j[1]+j[3]+j[4]));for(const q of D_.traps)if(q.k==='rock')o=Math.max(o,near(s,q.s-4,q.s+1)*.7);return o},D_=TRAIL;
+  const near=(s,a,b,f=3)=>smooth((s-a+f)/f)*smooth((b+f-s)/f),wide=s=>{let o=Math.max(D_===MAPS.park?.83:0,near(s,-60,9),near(s,D_.len-10,D_.len+60));for(const j of D_.jumps)o=Math.max(o,near(s,j[0]-1,j[0]+j[1]+j[3]+j[4]-2));for(const j of D_.gaps)o=Math.max(o,near(s,j[0]-1,j[0]+j[1]+j[3]+j[4]));for(const q of D_.traps)if(q.k==='rock')o=Math.max(o,near(s,q.s-4,q.s+1)*.7);return o},D_=TRAIL;
   const line=s=>{const k=T.kap(s);return clamp((-Math.sign(k)*Math.min(1,Math.abs(k)*26)*.8+noise(s*.045,7)*.42+noise(s*.013,2)*.4)*(1-wide(s)),-1.05,1.05)},calm=s=>{let o=1;for(const q of D_.traps)if(q.k==='rut')o=Math.min(o,1-near(s,q.s-5,q.to+2)*.75);return o}; // calm: no painted ruts where there is a real one
   const LN=Float32Array.from({length:N},(_,i)=>line(S0+i*ds)),WD=Float32Array.from({length:N},(_,i)=>wide(S0+i*ds)),CM=Float32Array.from({length:N},(_,i)=>calm(S0+i*ds));
   for(let a=0;a<N-1;a+=per){const n=Math.min(per,N-1-a)+1,pos=new Float32Array(n*C*3),nor=new Float32Array(n*C*3),mw=new Float32Array(n*C*4),tl=new Float32Array(n*C*4),ix=[];
@@ -278,7 +278,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c})*(.55-.45*(vec4(normal,0.)*vie
   const foot=(x,s,z)=>{const r=.5*z;return Math.min(T.g(x,s)-.12*z,(T.g(x+r,s)+T.g(x-r,s)+T.g(x,s+r)+T.g(x,s-r)-Math.abs(T.g(x+r,s)-T.g(x-r,s))-Math.abs(T.g(x,s+r)-T.g(x,s-r)))/4-.10*z)};
   const G=4.1,HT=[18.9,14.1,13.6];
   if(!dry)for(let s=S0+2;s<T.S1-2;s+=G)for(let d=-74;d<74;d+=G){const S=s+(R()-.5)*G*.95,x=T.cx(S)+d+(R()-.5)*G*.95,e=Math.abs(T.e(x,S)),dn=fbm(x*.045+20,S*.045)-(snow?.2:0);
-    const oc=T.kap(S)*T.e(x,S)<0?Math.min(1.6,Math.abs(T.kap(S))*45):0;if(e<2.95+oc||S>T.len-6&&S<T.len+34&&e<8||TRAIL.gaps.some(j=>S>j[0]+j[1]-2&&S<j[0]+j[1]+j[3]+2))continue;if(R()>(e<7?.62:.60)+dn*.7)continue;const k=R()<.45?0:R()<.6?1:2,z=(.72+R()*.5)*(R()<.12?.55:1),y=T.g(x,S)-.18*z,c=cell(S),ry=R()*6.28;
+    const oc=T.kap(S)*T.e(x,S)<0?Math.min(1.6,Math.abs(T.kap(S))*45):0;if(e<(TRAIL===MAPS.park?5.8:2.95)+oc||S>T.len-6&&S<T.len+34&&e<8||TRAIL.gaps.some(j=>S>j[0]+j[1]-2&&S<j[0]+j[1]+j[3]+2))continue;if(R()>(e<7?.62:.60)+dn*.7)continue;const k=R()<.45?0:R()<.6?1:2,z=(.72+R()*.5)*(R()<.12?.55:1),y=T.g(x,S)-.18*z,c=cell(S),ry=R()*6.28;
     const fy=foot(x,S,z);c.tree[k].push({m:mtx(x,fy,S,ry,z,z*(.92+R()*.16),(R()-.5)*.05,(R()-.5)*.05),x,y:fy,s:S,z,q:R()*4|0,v:R()}); // q: which of the two trees with this trunk, and which side of it faces us from afar
     if(e<16)T.addSolid({x,s:S,r:.17*z+.05,y,h:HT[k]*z,why:'Hit a tree'})}
   // the scanned trunks come with a plate of ground round the roots. Cut that off at knee height and grow a new foot from the bark above it, mirrored downwards,
@@ -343,7 +343,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c})*(.55-.45*(vec4(normal,0.)*vie
     sc(430*U,1.35,20,1.9,(x,s,e)=>{if(fbm(x*.2+30,s*.2)<(e<2.6?.02:-.14))return;const k=rnd(grass,R());G_(c,'T'+k%3,tilted(x,s,R()*6.28,.7+R()*.8,.01))});
     sc(10*U,1.8,14,1.4,(x,s)=>G_(c,'n'+rnd(net,R()),tilted(x,s,R()*6.28,2.2+R()*1.6)));sc(U?16:5,1.6,16,1.4,(x,s)=>G_(c,'s'+rnd(shr,R()),tilted(x,s,R()*6.28,1+R()*.9)));
     sc(26*U,1.4,12,1.6,(x,s)=>G_(c,'w'+rnd(weed,R()),tilted(x,s,R()*6.28,.8+R()*.8)));sc(13,.9,16,1.3,(x,s,e)=>G_(c,'b'+rnd(br,R()),tilted(x,s,R()*6.28,e<2?.35:.7+R()*.7,-.01)));
-    sc(1.6+R(),5.4,34,1.2,(x,s,e)=>{const z=.35+R()*.6;G_(c,'B'+rnd(big,R()),tilted(x,s,R()*6.28,z,.30*z));T.addRock({x,s,r:.95*z,y:T.g(x,s)-.3,h:1.2*z,why:'Hit a rock'})});
+    sc(1.6+R(),TRAIL===MAPS.park?7:5.4,34,1.2,(x,s,e)=>{const z=.35+R()*.6;G_(c,'B'+rnd(big,R()),tilted(x,s,R()*6.28,z,.30*z));T.addRock({x,s,r:.95*z,y:T.g(x,s)-.3,h:1.2*z,why:'Hit a rock'})});
     if(R()<.3)sc(1,5.2,13,1,(x,s)=>{const z=.5+R()*.6;G_(c,'o0',mtx(x,T.g(x,s)-.2*z,s,R()*6.28,z));T.addRock({x,s,r:.65*z,y:T.g(x,s)-.3,h:z,why:'Hit a rock'})});
     if(R()<.75)sc(1,4.6,20,1.2,(x,s)=>{const k=rnd(logs,R());G_(c,'l'+k,lying(logs[k].b,x,s,R()*6.28,1+R()*.9,.09))});if(R()<.4)sc(1,4.8,16,1,(x,s,e)=>{const z=.7+R()*.4;G_(c,'t0',tilted(x,s,R()*6.28,z,.08));T.addSolid({x,s,r:.35*z,y:T.g(x,s)-.1,h:.5,why:'Hit a stump'})})}
   groups=[['r',rocks],['B',big],['o',bo],['f',fern],['n',net],['s',shr],['w',weed],['b',br],['l',logs],['t',st]];RNG={r:70,B:95,o:95,f:12,n:36,s:40,w:26,b:40,l:80,t:80}}
@@ -490,6 +490,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c})*(.55-.45*(vec4(normal,0.)*vie
      for(const back of[0,1]){const k=new THREE.Mesh(cloth(back),cm);k.position.set(0,2.62,.02);o.add(k)}
      const cord=new THREE.MeshStandardMaterial({color:'#20211f',roughness:.8});for(let i=0;i<9;i++){const x=-2.22+i*.555,l=new THREE.Mesh(new THREE.TorusGeometry(.115,.006,5,14),cord);l.rotation.y=1.571;l.scale.y=1.15;l.position.set(x,3.14,.10);o.add(l)}
      o.traverse(m=>{m.castShadow=m.receiveShadow=true});o.position.set(gx,gy,-s);o.rotation.y=-T.ang(s);scene.add(o);return o};W.gate=gate;
+   if(TRAIL.pack)buildLandmarks(scene);
    gate(3,'START');gate(T.len,'FINISH')}
 
   let last=-99,was=-1;W.dens=1;

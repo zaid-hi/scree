@@ -2,9 +2,9 @@
 const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),test=QS.has('t');
 (async()=>{try{
   const MAP=TRAIL,parts=[...MAP.data,'rider','bat',],get=n=>new Promise((y,x)=>{const s=document.createElement('script');s.src='data/'+n+'.js?d=3';s.onload=()=>y();s.onerror=()=>x(new Error('Could not load '+n));document.body.append(s)});let k=0;const say=t=>{$('msg').textContent=t;return new Promise(r=>setTimeout(r,20))},bar=v=>$('bar').style.width=v*100+'%';
-  $('where').textContent=MAP.name+'. '+(MAP.len/1000).toFixed(1)+' km down.';document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===MAPID));
+  $('where').textContent=MAP.name+' \u00b7 '+(MAP.len/1000).toFixed(2).replace(/0$/,'')+' km'+(MAP.description?' \u00b7 '+MAP.description:'');document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===MAPID));
   await say('Loading '+MAP.name);
-  await Promise.all(parts.map(n=>get(n).then(()=>bar(++k/parts.length*.6))));window.SNDREADY=OLDS.includes(MAPID)?0:Promise.all(['snd','snd_'+MAPID].map(n=>get(n).catch(()=>{}))); // nothing makes a sound before the first click, so the recordings come last
+  await Promise.all(parts.map(n=>get(n).then(()=>bar(++k/parts.length*.6))));window.SNDREADY=OLDS.includes(PACK)?0:Promise.all(['snd','snd_'+PACK].map(n=>get(n).catch(()=>{}))); // nothing makes a sound before the first click, so the recordings come last
   const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance',stencil:false});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.NoToneMapping;ren.info.autoReset=false;
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(66,1,.06,620);let st=.6;
   // Pick the initial detail before decoding the first trail texture.
@@ -27,7 +27,7 @@ const $=i=>document.getElementById(i),QS=new URLSearchParams(location.search),te
     await world.textureReady;fx.cut();recovering=false
   });
   await say('Getting on the bike');await buildBat();const bike=await buildBike(),man=await buildRider();
-  const bits=new Bits(scene),snd=new(OLDS.includes(MAPID)?SndOld:Snd)(),me=new Local(scene,0,'You').wear(bike,man),sim=me.sim,rd=me.rd,V=me.view,bats=new Pickups(scene),boosts=new Boosts(scene,world),tracks=TRAIL.snow?new Tracks(scene):null,traps=new Traps(scene,world),reel=new Reel(),player=new Player(reel,{cam,snd,fx,traps}),rank=new Hud(),run=new Run(),best=new Best(scene,MAPID);let foc=me; // foc: whoever the camera follows
+  const bits=new Bits(scene),snd=new(OLDS.includes(PACK)?SndOld:Snd)(),me=new Local(scene,0,'You').wear(bike,man),sim=me.sim,rd=me.rd,V=me.view,bats=new Pickups(scene),boosts=new Boosts(scene,world),tracks=TRAIL.snow?new Tracks(scene):null,traps=new Traps(scene,world),reel=new Reel(),player=new Player(reel,{cam,snd,fx,traps}),rank=new Hud(),run=new Run(),best=new Best(scene,MAPID);let foc=me; // foc: whoever the camera follows
   // ---- saved choices
   const cfg={vol:.4,music:.8,bike:1,air:.8,shake:.5,sens:1,blur:.6,mute:false,ghost:true};
   let inn='';try{inn=sessionStorage.getItem('scree-in')||''}catch(e){}

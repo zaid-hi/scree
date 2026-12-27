@@ -108,7 +108,7 @@ const CANYON=(()=>{
         for(let i=0;i<p.count;i+=st){v1.fromBufferAttribute(p,i).multiplyScalar(z).applyQuaternion(q1);const r=Math.hypot(v1.x,v1.z);P.push([v1.y,r]);lo=Math.min(lo,v1.y);hi=Math.max(hi,v1.y);wide=Math.max(wide,r)}
         for(const[y,r]of P){const j=Math.min(13,(y-lo)/(hi-lo+1e-6)*14|0);B[j]=Math.max(B[j],r)}while(k<6&&B[k]<wide*.86)k++;
         BIG.push([x,s,wide]);return Math.max((.22+.5*(1-n[1]))*z,lo+(hi-lo)*k/14+wide*Math.sqrt(Math.max(0,1-n[1]*n[1]))*.35)},gap=s=>TRAIL.gaps.some(j=>s>j[0]-4&&s<j[0]+42);
-    for(let i=0;i<nc;i++){const c=W.cells[i],a=c0+i*CELL,sc=(n,lo,hi,p,fn)=>{for(let q=0;q<n;q++){if(q>n-1&&R()>n-q)break;const s=a+R()*CELL,sd=R()<.5?-1:1,e=lo+Math.pow(R(),p)*(hi-lo),x=T.cx(s)+sd*e/Math.cos(T.ang(s));if(!gap(s))fn(x,s,e)}};
+    for(let i=0;i<nc;i++){const c=W.cells[i],a=c0+i*CELL,sc=(n,lo,hi,p,fn)=>{for(let q=0;q<n;q++){if(q>n-1&&R()>n-q)break;const s=a+R()*CELL,sd=R()<.5?-1:1,e=lo+Math.pow(R(),p)*(hi-lo),x=T.cx(s)+sd*e/Math.cos(T.ang(s));if(!gap(s)&&!(e<5.2&&TRAIL.galleries?.some(([a,b])=>s>a-2&&s<b+2)))fn(x,s,e)}};
       sc(2.4,5,55,1.3,(x,s,e)=>{if(flat(x,s)<.72)return;const k=rnd(bo,R()),z=(.45+R()*.9)*(k===2?1.6:1)*(e>16?1.7:1),ry=R()*6.28,rx=(R()-.5)*.3,rz=(R()-.5)*.3,n=T.normal(x,s,.9),tx=rx+Math.asin(clamp(n[2],-1,1))*.8,tz=rz-Math.asin(clamp(n[0],-1,1))*.8;
         // drawn sunk into the ground and leaning with it, so no open underside shows on a slope
         G_(c,'o'+k,mtx(x,T.g(x,s)-seat(bo[k],x,s,ry,z,tx,tz,n),s,ry,z,z,tx,tz));if(e<20)T.addRock({x,s,r:[.85,1.05,.5][k]*z,y:T.g(x,s)-.3,h:[.8,1.7,.5][k]*z,why:'Hit a boulder'})});

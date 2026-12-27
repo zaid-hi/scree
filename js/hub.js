@@ -4,7 +4,7 @@
 // Rooms: the host calls out every few seconds on two public MQTT brokers. A room not heard from for 25 seconds is gone.
 // Everything here fails quietly. Without internet the game plays as before and the times saved on this computer still show.
 (()=>{
-const FLOOR={forest:30,canyon:32,snow:34},SLOWEST=900; // seconds. The quickest a bike with endless boost got down was 50, 46 and 43
+const FLOOR={forest:30,canyon:32,snow:34,park:26,mine:37},SLOWEST=900; // seconds. Lower bound for each course
 const RELAYS=['wss://nos.lol','wss://relay.primal.net','wss://nostr-01.yakihonne.com','wss://relay.ditto.pub','wss://relay.nostr.net']; // all five still had rows from two years ago when picked (December 2026)
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 const HIDE=new Set([]); // ids of rows nobody should see (a rude name, a faked time)

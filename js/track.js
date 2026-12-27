@@ -34,7 +34,33 @@ const MAPS={
       {k:'rut',s:660,to:672,e:.4,e2:1.5,n:'Stuck in a rut'},{k:'rock',s:716,e:-1,why:'Greedy'},{k:'chase',s:832,to:884,why:'Flattened by a snowball'},{k:'fall',s:906,from:1},{k:'rock',s:1060,e:.9,why:'Same trick, new rock'},{k:'rock',s:1138,e:-.9,why:'So close'}],
     sun:[-.86,.50,-.66],sunPx:.5996,sunCol:[1,.93,.84],sunI:6.4,haze:[.52,.62,.76],hazeSun:[1,.90,.76],fog:.0025,sky:[-.02,.12,.95],skyPx:.5972,shaft:.20,ex:1.25,cliff:3,rough:.1,env:1.6,grade:[.60,.14,.0],shaftCol:[1,.92,.80],
     tint:['.98,.99,1.03','1.02,1.03,1.06','1.0,1.01,1.04','1.0'],dust:[.85,.90,1.0]}};
-const MAPID=(()=>{let m=new URLSearchParams(location.search).get('m');try{m=m||localStorage.getItem('scree-map')}catch(e){}return MAPS[m]?m:'forest'})(),TRAIL=MAPS[MAPID];
+// Courses share scenery packs. Each has its own riding line and race records.
+MAPS.park={...MAPS.forest,name:'Jump Park',pack:'forest',len:900,description:'Six jumps and banked turns',
+  slope:s=>.132+.036*Math.cos((s-18)/29)+.021*Math.sin(s/12),
+  bends:[[48,81,-.43],[129,174,.92],[187,227,-.98],[266,296,.49],[355,391,.75],[397,456,-1.45],
+    [462,493,.70],[558,602,-.94],[611,656,.94],[704,737,.72],[744,792,-1.26],[795,823,.54]],
+  jumps:[[90,7,1.2,8,11],[233,7,1.45,10,12],[310,7.5,1.65,11,14],[502,8,1.9,13,16],[663,7,1.55,11,14],[830,8.5,2.15,14,17]],gaps:[],
+  rollers:[[20,46,.18,8.5],[175,187,.16,11],[544,557,.18,12],[867,889,.19,11]],
+  drop:[347,.72],rootsAt:[],garden:[0,0],bats:[50,183,282,449,580,765],
+  traps:[{k:'rock',s:158,e:1.25},{k:'rock',s:287,e:-1.25},{k:'log',s:417,e:.95,from:-1,why:'The log wins'},
+    {k:'rock',s:598,e:1.1},{k:'rock',s:731,e:-1.25}],
+  sunCol:[1,.96,.81],haze:[.36,.44,.47],fog:.00195,tint:['.99,.78,.53','.86,.68,.45','.235,.29,.12','.40,.375,.32']};
+MAPS.mine={...MAPS.canyon,name:'Iron Mine',pack:'canyon',len:1280,description:'Three galleries and two ravines',
+  galleries:[[20,52],[380,420],[870,910]],
+  slope:s=>.155+.058*Math.sin((s-80)/67)+.02*Math.cos(s/24),
+  bends:[[68,102,.72],[118,170,-1.36],[185,224,.64],[277,323,-.84],[326,366,.84],
+    [435,470,-.59],[534,579,1.32],[595,632,-.73],[688,732,-.83],[746,793,1.44],[816,856,-.61],
+    [928,967,.72],[1027,1082,-1.45],[1098,1142,.73],[1200,1235,-.42],[1240,1266,.42]],
+  jumps:[[231,8,1.55,10,13],[642,8,2.05,13,16],[796,7,1.35,8,10],[1152,8,2.15,14,16]],
+  gaps:[[484,8.5,1.9,5,17],[980,9,2.15,6,19]],drop:[571,1.15],rollers:[[266,277,.16,10],[703,730,.22,9]],
+  rootsAt:[],garden:[1054,1077],bats:[63,200,347,452,606,768,941,1116,1237],
+  traps:[{k:'rock',s:93,e:1.1},{k:'fall',s:157,from:-1},{k:'rock',s:295,e:-1.1},
+    {k:'boulder',s:352,from:1,why:'Loose ore'},{k:'rock',s:450,e:.95},{k:'weed',s:615,from:1},
+    {k:'rut',s:717,to:728,e:.6,e2:1.6,n:'Caught a rut'},{k:'rock',s:849,e:-1.1},
+    {k:'fall',s:938,from:1},{k:'rock',s:1104,e:1.2},{k:'boulder',s:1234,from:-1,why:'Loose ore'}],
+  sunCol:[1,.81,.58],sunI:8.5,fog:.0013,haze:[.48,.38,.29],hazeSun:[1,.72,.43],
+  tint:['1.04,.95,.83','1.15,.97,.79','.89,.89,.78','.67,.65,.64'],dust:[.52,.33,.18]};
+const MAPID=(()=>{let m=new URLSearchParams(location.search).get('m');try{m=m||localStorage.getItem('scree-map')}catch(e){}return Object.hasOwn(MAPS,m)?m:'forest'})(),TRAIL=MAPS[MAPID],PACK=TRAIL.pack||MAPID;
 TRAIL.lips=[...TRAIL.jumps,...TRAIL.gaps].map(j=>j[0]+j[1]).sort((a,b)=>a-b);
 
 const T=(()=>{
@@ -43,7 +69,7 @@ const T=(()=>{
   let x=0,y=0;
   const angle=s=>{let a=0;for(const[p,q,d]of D.bends)a+=d*smooth((s-p)/(q-p));return a};
   for(let i=0;i<N;i++){const s=S0+i*ds;an[i]=angle(s);cx[i]=x;x+=Math.tan(an[i])*ds;ka[i]=(angle(s+.6)-angle(s-.6))/1.2*Math.cos(an[i]);
-    let g=.158+.04*Math.sin(s/41)+.025*Math.sin(s/17+2);g=lerp(.03,g,smooth((s+4)/16));if(s>8&&s<30)g+=.07*Math.sin((s-8)/22*Math.PI);g=lerp(g,.0,smooth((s-D.len-4)/38));
+    let g=D.slope?D.slope(s):.158+.04*Math.sin(s/41)+.025*Math.sin(s/17+2);g=lerp(.03,g,smooth((s+4)/16));if(s>8&&s<30)g+=.07*Math.sin((s-8)/22*Math.PI);g=lerp(g,.0,smooth((s-D.len-4)/38));
     ba[i]=y;y-=g*ds;const[d,h]=D.drop;y-=(smooth((s+ds-d)/.9)-smooth((s-d)/.9))*h}
   for(let i=0;i<N;i++){let a=0,n=0;for(let k=-28;k<=28;k+=4){const j=clamp(i+k,0,N-1);a+=ba[j];n++}bs[i]=a/n}
   const at=(arr,s)=>{const f=clamp((s-S0)/ds,0,N-1.001),i=f|0;return arr[i]+(arr[i+1]-arr[i])*(f-i)};
@@ -62,7 +88,7 @@ const T=(()=>{
     return lerp(drop,wall,k)+(smooth((-14-s)/10)+smooth((s-D.len-70)/14))*22*smooth((ae-0)/3+1)};
   const tilt=s=>D.desert?0:.1+.2*Math.sin(s/64+.6);
   function raw(i,d){const s=S0+i*ds,c=Math.cos(an[i]),e=d*c,ae=Math.abs(e),x=cx[i]+d,k=ka[i];
-    const B=clamp((Math.abs(k)-.008)*36,0,1.25),out=k>0?-e:e; // berm on the outside of the corner
+    const B=clamp((Math.abs(k)-.008)*36,0,1.25)*(D===MAPS.park?1.17:1),out=k>0?-e:e; // berm on the outside of the corner
     let tr=ba[i]-.07*(1-smooth(ae/1.1))+noise(x*1.7,s*1.7)*.022+noise(x*.55,s*.55)*.05;
     const wear=Math.exp(-((ae-.36)**2)/.02)*.018;tr-=wear;
     for(const r of D.traps)if(r.k==='rut'&&s>r.s&&s<r.to){const t=(s-r.s)/(r.to-r.s);tr-=.2*Math.exp(-(((e-lerp(r.e,r.e2,t*t))/.22)**2))*smooth(t*5)*smooth((r.to-s)/.6)}
@@ -103,6 +129,8 @@ const T=(()=>{
     return p>D.len-8||D.jumps.some(j=>p>j[0]-12&&p<j[0]+j[1]+j[3]+j[4])||D.gaps.some(j=>p>j[0]-42&&p<j[0]+j[1]+j[3]+j[4])?safe:Math.max(safe,p)};
   // where riders may put their own traps: not at the start or finish, near a jump, or on top of another trap
   T.shut=[[-99,45],[D.len-14,1e9],[D.drop[0]-9,D.drop[0]+9],...D.jumps.map(j=>[j[0]-9,j[0]+j[1]+j[3]+j[4]+8]),...D.gaps.map(j=>[j[0]-14,j[0]+j[1]+j[3]+j[4]+14]),...D.traps.map(q=>[q.s-13,(q.to||q.s)+13])];
+  // Leave the jump gates visible and keep knockout checkpoints out of their way.
+  if(D===MAPS.park)for(const [start] of D.jumps)T.shut.push([start-22,start]);
   T.open=(s,taken=[])=>!T.shut.some(z=>s>z[0]&&s<z[1])&&!taken.some(t=>Math.abs(t-s)<13);
   T.fit=(s,taken)=>{for(let d=0;d<D.len;d+=.5)for(const k of[1,-1])if(T.open(s+d*k,taken))return s+d*k;return null};
   T.extra=[]; // the part of the trail each added trap blocks, for computer riders that spot it
@@ -111,7 +139,7 @@ const T=(()=>{
   T.placeStones=types=>{const add=(s,x,k,z,sink)=>{const t=types[k],rot=R()*6.283,y=T.g(x,s)-t.h*z*sink;T.addStone({k,s,x,z,rot,y,rad:t.r*z,c:Math.cos(rot),n:Math.sin(rot),t})};
     const[a,b]=D.garden;for(let s=a;s<b;s+=.62){const m=1.5;for(let q=0;q<2;q++){const x=T.cx(s)+(R()*2-1)*m,z=.13+R()*.16;add(s+R()*.5,x,R()*types.length|0,z,.5+R()*.18)}}
     for(let s=30;s<D.len-10;s+=5+R()*9){if([...D.jumps,...D.gaps].some(j=>s>j[0]-6&&s<j[0]+38))continue;const z=.08+R()*.13;add(s,T.cx(s)+(R()*2-1)*1.5,R()*types.length|0,z,.45)}
-    for(let s=20;s<D.len+20;s+=.8+R()*1.6){if(D.gaps.some(j=>s>j[0]-1&&s<j[0]+36))continue;const sd=R()<.5?-1:1,z=.1+R()*.42*(R()<.3?2:1);add(s,T.cx(s)+sd*(2.0+R()*2.2+z),R()*types.length|0,z,.35)}
+    for(let s=20;s<D.len+20;s+=.8+R()*1.6){if(D.gaps.some(j=>s>j[0]-1&&s<j[0]+36))continue;const sd=R()<.5?-1:1,z=.1+R()*.42*(R()<.3?2:1),e=2+R()*2.2+z;add(s,D===MAPS.park?atE(s,sd*(e+2)):T.cx(s)+sd*e,R()*types.length|0,z,.35)}
     // rock step under the drop
     for(let q=-2.2;q<=2.2;q+=.55)add(D.drop[0]+.55+R()*.25,T.cx(D.drop[0])+q,R()*types.length|0,.5+R()*.12,.95);
     // Half buried rocks stick up less than a wheel radius. The tyres climb them.
