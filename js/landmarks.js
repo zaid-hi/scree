@@ -109,9 +109,11 @@ function buildLandmarks(scene,noiseMap){
       // Cross-braced winding tower and cable wheel beside the entrance.
       const d=i===1?-1:1,x=d*6.6;
       for(const t of [a+1,a+5]){
+        // The two footings can be metres apart in height on the canyon wall.
+        const leg=(k,f)=>foot(t,x+k*2.2).lerp(point(t,x+k*.86,11),f);
         for(const k of [-1,1]){
-          beam(foot(t,x+k*2.2),point(t,x+k*.86,11),.34,steel);
-          beam(point(t,x+k*1.85,2),point(t,x-k*1.2,8.5),.19,rust)
+          beam(leg(k,0),leg(k,1),.34,steel);
+          beam(leg(k,.14),leg(-k,.78),.19,rust)
         }
         beam(point(t,x-2.1,9.4),point(t,x+2.1,9.4),.46,steel)
       }
