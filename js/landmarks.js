@@ -7,7 +7,7 @@ function buildLandmarks(scene,noiseMap){
     const axis=b.clone().sub(a),scale=new THREE.Vector3(width,axis.length(),depth);
     const q=new THREE.Quaternion().setFromUnitVectors(up,axis.normalize());
     const m=new THREE.Matrix4().compose(a.clone().lerp(b,.5),q,scale);
-    const dirt=axis.y>.9?T.g(a.x,-a.z)-a.y:-1;
+    const dirt=axis.y>.95?Math.min(.34,T.g(a.x,-a.z)-a.y):-1;
     (lit?lights:beams).push([m,new THREE.Color(color),dirt])
   };
   // One strip of printed panels. The bottom of each banner clears the chase camera.
@@ -23,12 +23,15 @@ function buildLandmarks(scene,noiseMap){
     }
     g.fillStyle='#fff6dc';g.font='italic 900 92px "Barlow Condensed",Arial,sans-serif';
     g.textAlign='center';g.textBaseline='middle';g.fillText(text,512,66,590);g.restore();
-    const offset=xyz.length/3;
-    for(const v of [0,1])for(const u of [0,1]){
-      const dx=(u-.5)*w,p=point(s,dx*Math.cos(angle),y+(v-.5)*h);
-      xyz.push(p.x,p.y,p.z+dx*Math.sin(angle)+.22);uv.push(u,1-(row+.988-.976*v)/8)
+    // Reverse the print as well as the winding so the back reads correctly.
+    for(const face of [1,-1]){
+      const offset=xyz.length/3;
+      for(const v of [0,1])for(const u of [0,1]){
+        const dx=face*(u-.5)*w,p=point(s,dx*Math.cos(angle),y+(v-.5)*h);
+        xyz.push(p.x,p.y,p.z+dx*Math.sin(angle)+.22);uv.push(u,1-(row+.988-.976*v)/8)
+      }
+      for(const i of [0,1,2,2,1,3])indices.push(offset+i)
     }
-    for(const i of [0,1,2,2,1,3])indices.push(offset+i)
   }
   if(park){
     const blue='#057e89',orange='#f55222',white='#d2cbba',black='#1b2629';
@@ -126,7 +129,7 @@ function buildLandmarks(scene,noiseMap){
     shader.vertexShader='attribute float dirtLine;varying vec3 vWear;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       float h=(position.y+.5)*length(instanceMatrix[1].xyz);
-      vec2 offset=fract(instanceMatrix[3].xz*vec2(.147,.313));
+      vec2 offset=fract(instanceMatrix[3].xz*vec2(.147,.313)+instanceMatrix[3].y*vec2(.23,.41));
       vWear=vec3(offset+vec2(uv.x*${park?'.32':'.93'},h*${park?'.48':'.17'}),h-dirtLine);`);
     shader.fragmentShader='uniform sampler2D wear;varying vec3 vWear;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
@@ -151,8 +154,17 @@ function buildLandmarks(scene,noiseMap){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.computeVertexNormals();
-  // Printed fabric takes the canopy shade. Keep the lettering readable in shadow.
-  const panels=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:paint,roughness:1,emissiveMap:paint,emissive:0x666666}));
-  panels.receiveShadow=true;
+  // Let some sunlight through the fabric and keep ink legible in deep shade.
+  const fabric=new THREE.MeshStandardMaterial({map:paint,roughness:1});
+  fabric.onBeforeCompile=shader=>{
+    shader.uniforms.bannerSun={value:SUN};
+    shader.fragmentShader='uniform vec3 bannerSun;\n'+shader.fragmentShader
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        vec3 toSun=mat3(viewMatrix)*bannerSun;
+        normal=normalize(normal-1.36*min(dot(normal,toSun),0.)*toSun);`)
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.14;')
+  };
+  const panels=new THREE.Mesh(geo,fabric);
+  panels.castShadow=panels.receiveShadow=true;
   panels.name='Course banners';scene.add(panels)
 }
