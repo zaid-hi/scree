@@ -114,7 +114,7 @@ class Sim{
   }
   // A long slide off the trail should not cost half a minute: start about 35 m
   // back at most, or before the trap or ramp that is there.
-  notFarBack(){
+  notFarBack(ramps){
     let p=this.s-35;
     for(let i=0;i<8;i++){
       const was=p;
@@ -124,19 +124,31 @@ class Sim{
       if(p===was)break;
     }
     if(p>this.safe)this.safe=p;
+    // If backing up crossed a whole obstacle, look for clear ground the
+    // rider already reached. Leave space for the next run-up and the crash.
+    if(this.s-this.safe>70){
+      for(let q=Math.ceil(this.s-35);q<=this.s-6;q++){
+        if(Math.abs(q-TRAIL.drop[0])<9||T.hot.some(h=>q>h.a-14&&q<h.b+8)||T.extra.some(h=>Math.abs(q-h.a)<14))continue;
+        if(ramps.some(r=>q>r.start-r.approach&&q<r.end+2))continue;
+        this.safe=q;break
+      }
+    }
   }
   // Where to start again after a fall or a stall. The first one at a place gets
   // the normal checkpoint, the next moves you on. Every place is remembered for
   // the whole run, so a fall somewhere else does not wipe it.
   recoveryPoint(clear=0){
-    const s=this.s,ramps=[...TRAIL.jumps,...TRAIL.gaps].map(([start,run,,flat,land])=>({start,lip:start+run,far:start+run+flat,end:start+run+flat+land})).sort((a,b)=>a.start-b.start);
+    const s=this.s,ramps=[...TRAIL.jumps,...TRAIL.gaps].map(j=>{
+      const [start,run,,flat,land]=j,lip=start+run,far=lip+flat;
+      return {start,lip,far,end:far+land,approach:TRAIL.gaps.includes(j)?42:14}
+    }).sort((a,b)=>a.start-b.start);
     let p=Math.max(s+8,clear),ramp=null;
     for(const r of ramps)if(p>r.start-12&&s<r.end){ramp=r;break}
     const early=!!ramp&&s<ramp.lip-1,key=ramp?(early?'up':'over')+ramp.start:'';
     let f=this.falls.find(f=>f.key===key&&(ramp||Math.abs(f.s-s)<14));
     if(!f)this.falls.push(f={key,s,n:0});
     f.n++;
-    if(f.n<2&&!clear)return this.notFarBack();
+    if(f.n<2&&!clear)return this.notFarBack(ramps);
     if(early&&f.n<3&&!clear){
       // a second try from the straight before the ramp, if that is somewhere new
       const to=Math.min(s-4,ramp.start-12);
