@@ -490,7 +490,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c})*(.55-.45*(vec4(normal,0.)*vie
      for(const back of[0,1]){const k=new THREE.Mesh(cloth(back),cm);k.position.set(0,2.62,.02);o.add(k)}
      const cord=new THREE.MeshStandardMaterial({color:'#20211f',roughness:.8});for(let i=0;i<9;i++){const x=-2.22+i*.555,l=new THREE.Mesh(new THREE.TorusGeometry(.115,.006,5,14),cord);l.rotation.y=1.571;l.scale.y=1.15;l.position.set(x,3.14,.10);o.add(l)}
      o.traverse(m=>{m.castShadow=m.receiveShadow=true});o.position.set(gx,gy,-s);o.rotation.y=-T.ang(s);scene.add(o);return o};W.gate=gate;
-   if(TRAIL.pack)buildLandmarks(scene);
+   if(TRAIL.pack)buildLandmarks(scene,nl);
    gate(3,'START');gate(T.len,'FINISH')}
 
   let last=-99,was=-1;W.dens=1;

@@ -1,5 +1,5 @@
 // Course furniture outside the racing line. Batch the beams, lights and printed panels.
-function buildLandmarks(scene){
+function buildLandmarks(scene,noiseMap){
   const park=TRAIL===MAPS.park,R=rng(651),beams=[],lights=[],up=new THREE.Vector3(0,1,0);
   const point=(s,x,y)=>new THREE.Vector3(T.cx(s)+x,T.base(s)+y,-s);
   const foot=(s,x)=>new THREE.Vector3(T.cx(s)+x,T.g(T.cx(s)+x,s)-.32,-s);
@@ -7,7 +7,8 @@ function buildLandmarks(scene){
     const axis=b.clone().sub(a),scale=new THREE.Vector3(width,axis.length(),depth);
     const q=new THREE.Quaternion().setFromUnitVectors(up,axis.normalize());
     const m=new THREE.Matrix4().compose(a.clone().lerp(b,.5),q,scale);
-    (lit?lights:beams).push([m,new THREE.Color(color)])
+    const dirt=axis.y>.9?T.g(a.x,-a.z)-a.y:-1;
+    (lit?lights:beams).push([m,new THREE.Color(color),dirt])
   };
   // One strip of printed panels. The bottom of each banner clears the chase camera.
   const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=1024;
@@ -117,10 +118,30 @@ function buildLandmarks(scene){
       beam(center,point(a+1,x,11),.75,steel);
     }
   }
+  // Reuse the trail noise. Sampling along each beam keeps grain on the wood
+  // when a brace tilts, and gives each painted rail its own worn patches.
+  const finish=new THREE.MeshStandardMaterial({roughness:.82});
+  finish.onBeforeCompile=shader=>{
+    shader.uniforms.wear={value:noiseMap};
+    shader.vertexShader='attribute float dirtLine;varying vec3 vWear;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float h=(position.y+.5)*length(instanceMatrix[1].xyz);
+      vec2 offset=fract(instanceMatrix[3].xz*vec2(.147,.313));
+      vWear=vec3(offset+vec2(uv.x*${park?'.32':'.93'},h*${park?'.48':'.17'}),h-dirtLine);`);
+    shader.fragmentShader='uniform sampler2D wear;varying vec3 vWear;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        vec4 grain=texture2D(wear,vWear.xy);
+        float dirt=1.-smoothstep(-.14,.47,vWear.z+(grain.a-.5)*.5);
+        diffuseColor.rgb*=.68+.46*grain.r+.12*grain.a;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.093,.054,.029)*(.6+grain.r),dirt*.82);`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=mix(.57+.36*grain.a,.97,dirt);`)
+  };
   const box=new THREE.BoxGeometry(1,1,1);
+  box.setAttribute('dirtLine',new THREE.InstancedBufferAttribute(Float32Array.from(beams,b=>b[2]),1));
   for(const parts of [beams,lights]){
     if(!parts.length)continue;
-    const lit=parts===lights,mat=lit?new THREE.MeshBasicMaterial():new THREE.MeshStandardMaterial({roughness:.83});
+    const lit=parts===lights,mat=lit?new THREE.MeshBasicMaterial({color:new THREE.Color(3.6,3.2,2.4)}):finish;
     const mesh=new THREE.InstancedMesh(box,mat,parts.length);
     parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});
     mesh.name=lit?'Work lights':'Course structures';mesh.castShadow=mesh.receiveShadow=!lit;scene.add(mesh)
@@ -129,6 +150,9 @@ function buildLandmarks(scene){
   const geo=new THREE.BufferGeometry();geo.setIndex(indices);
   geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  const panels=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:paint}));
+  geo.computeVertexNormals();
+  // Printed fabric takes the canopy shade. Keep the lettering readable in shadow.
+  const panels=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:paint,roughness:1,emissiveMap:paint,emissive:0x666666}));
+  panels.receiveShadow=true;
   panels.name='Course banners';scene.add(panels)
 }
