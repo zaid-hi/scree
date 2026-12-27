@@ -434,6 +434,46 @@ totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c})*(.55-.45*(vec4(normal,0.)*vie
    for(const[a,b,d]of TRAIL.bends){if(dry||Math.abs(d)<.4)continue;let prev=null;const V=[],U=[],I=[];let L=0;for(let s=a+3;s<b+5;s+=4.2){const sd=d>0?-1:1,x=T.cx(s)+sd*3.55/Math.cos(T.ang(s)),y=T.g(x,s);posts.push(mtx(x,y+.42,s,R(),1,1,(R()-.5)*.12,(R()-.5)*.12));const p=[x,y+.82,-s];// each span hangs a little differently and turns over on itself, like real plastic tape
        if(prev){const h1=Math.abs(Math.sin(s*12.9898)*437.58)%1,h2=Math.abs(Math.sin(s*78.233)*437.58)%1,dx=p[0]-prev[0],dz=p[2]-prev[2],dl=Math.hypot(dx,dz)||1,tw=h2<.45?(h1<.5?-1:1)*3.1416:0;for(let i=0;i<=14;i++){const t=i/14,sag=4*t*(1-t)*(.07+h1*.20);const px=lerp(prev[0],p[0],t),py=lerp(prev[1],p[1],t)-sag,pz=lerp(prev[2],p[2],t),n=V.length/3,a=tw*smooth((t-.2-h1*.25)/.4)+Math.sin(t*9+h1*6)*.28,cu=Math.cos(a)*.03,cs=Math.sin(a)*.03,ex=-dz/dl*cs,ez=dx/dl*cs;V.push(px+ex,py+cu,pz+ez,px-ex,py-cu,pz-ez);U.push(L+t*3,1,L+t*3,0);if(i)I.push(n-2,n-1,n,n,n-1,n+1)}L+=3}prev=p}
      const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(V,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));q.setIndex(I);q.computeVertexNormals();const m=new THREE.Mesh(q,tapeM);m.castShadow=m.receiveShadow=true;scene.add(m)}
+   // One warning before each hard turn and a second on its outside edge.
+   // Face the approach, so both arrows are readable before the rider leans.
+   const signs=[];
+   for(const [a,b,d] of TRAIL.bends){
+     if(Math.abs(d)<.7)continue;
+     const turn=Math.sign(d);
+     for(const target of [a-4,a+(b-a)*.26]){
+       for(const offset of [0,-1.5,1.5,-3,3]){
+         const s=target+offset,x=T.atE(s,-turn*2.85),y=T.g(x,s);
+         let clear=true;
+         T.near(s,o=>{if(Math.hypot(o.x-x,o.s-s)<o.r+.65)clear=false});
+         if(!clear)continue;
+         const yaw=-T.ang(s-6)+turn*.15;
+         posts.push(mtx(x,y+.63,s,yaw,1.55,1.5));
+         signs.push(mtx(x,y+1.38,s,yaw,1,1,0,d<0?Math.PI:0));
+         break
+       }
+     }
+   }
+   // Reflective paint stays legible in shade. Only the front carries directions.
+   const face=document.createElement('canvas');face.width=256;face.height=144;
+   const ink=face.getContext('2d');
+   ink.fillStyle='#252521';ink.fillRect(0,0,256,144);
+   ink.fillStyle='#fff1ca';ink.fillRect(4,4,248,136);
+   ink.fillStyle='#171915';ink.fillRect(9,9,238,126);
+   ink.fillStyle='#ffb526';
+   for(const x of [33,132]){
+     ink.beginPath();ink.moveTo(x,20);ink.lineTo(x+49,20);ink.lineTo(x+91,72);
+     ink.lineTo(x+49,124);ink.lineTo(x,124);ink.lineTo(x+42,72);ink.fill()
+   }
+   ink.fillStyle='#b7b5a7';
+   for(const x of [18,238]){ink.beginPath();ink.arc(x,72,3,0,Math.PI*2);ink.fill()}
+   const paint=new THREE.CanvasTexture(face);paint.colorSpace=THREE.SRGBColorSpace;paint.anisotropy=4;
+   const board=new THREE.BoxGeometry(1.12,.63,.055),uv=board.attributes.uv;
+   // BoxGeometry group 4 is the +Z face. Sample the dark rim on the other faces.
+   for(let i=0;i<uv.count;i++)if(i<16||i>=20)uv.setXY(i,0,0);
+   board.translate(0,0,.075);
+   const arrows=new THREE.InstancedMesh(board,new THREE.MeshBasicMaterial({map:paint}),signs.length);
+   arrows.name='Turn markers';arrows.castShadow=true;
+   signs.forEach((p,i)=>arrows.instanceMatrix.array.set(p,i*16));scene.add(arrows);
    const pm=new THREE.InstancedMesh(pg,wood,posts.length);posts.forEach((p,i)=>pm.instanceMatrix.array.set(p,i*16));pm.castShadow=pm.receiveShadow=true;pm.frustumCulled=false;scene.add(pm);
    const gate=(s,txt)=>{const o=new THREE.Group(),gx=T.cx(s),gy=T.g(gx,s),snowM=new THREE.MeshStandardMaterial({color:'#e8eef6',roughness:.9});
      const log=(x0,y0,z0,x1,y1,z1,r0,r1,m=wood)=>{const a=new V3(x0,y0,z0),d=new V3(x1,y1,z1).sub(a),l=d.length(),g=new THREE.CylinderGeometry(r1,r0,l,14,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const k=1+.05*Math.sin(p.getY(i)*3.1+x0)+.03*Math.sin(p.getY(i)*9+p.getX(i)*20);p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}g.computeVertexNormals();const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*.6,u.getY(i)*l*.5);const e=new THREE.Mesh(g,m);e.position.copy(a).addScaledVector(d,.5);e.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());o.add(e);return e};
