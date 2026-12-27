@@ -42,6 +42,12 @@ class Sim{
       F+=fx-w.n*w.sl;Lt+=fy-w.n*w.sr;yt+=fy*w.o;up+=w.n;tq+=w.n*w.o+fx*.5;gl+=fy/B.m-Math.min(w.n,650)*w.sr/B.m;
       if(!w.f)this.skid=lerp(this.skid,Math.abs(fy)>lim*.97||this.lock?1:0,.08)}
     if(!on)this.skid*=.9;if(this.boosting&&(on||this.air<.15))F+=520*(1-smooth((v-18.5)/3));
+    // Help the bike roll away on a descent. Fade the extra pull before cornering speed.
+    if(on&&v>=0&&sp<12&&e<2.1&&!inp.brake&&!this.bp&&!this.boosting){
+      const grade=(T.base(this.s-2)-T.base(this.s+2))*.25*cy;
+      const roll=smooth(grade/.035)*(1-smooth((sp-5)/7))*(1-smooth((e-1.5)/.6));
+      F+=B.m*roll*(inp.pedal?.32:.92)*(1-smooth((Math.abs(T.kap(this.s+sp))-.012)/.02))
+    }
     const d=.36*sp+(on?B.m*9.81*(e<2.1?.026:.055)/Math.max(1,sp):0);F-=d*v;Lt-=d*vl*.6;
     // preload and hop
     if(inp.hop){if(on){this.pre=Math.min(1,this.pre+dt*3.2);this.preT=.15}else if((this.preT-=dt)<=0)this.pre=0}else if(this.pre>0){if(on){this.vy+=1.1+2.3*this.pre;this.pr+=.35}this.pre=this.preT=0}
